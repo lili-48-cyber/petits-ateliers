@@ -1,109 +1,62 @@
 // L'atelier en vraie 3D (three.js) : l'enfant choisit un objet (nichoir, bateau, voiture) et le construit en 3 étapes :
 // poser les pièces, choisir le bon outil, clouer / visser / percer. À la fin, l'objet prend vie.
 import {
-  THREE, rendu, scene, camera, ajusterCamera, vise, attendre, douce, animer, allerPlan, montrerMot, matiere, boite, embellir, charger, lancerConfettis, ajouterCible, etiquette, brillants, aChaqueImage, boucle, briller, voler, quat, attendreToucher, chargerHeros, melangeurs, creerHeros, preparerModele, eclairageHDRI,
-  LEGER, OMBRE,
+  THREE, rendu, scene, camera, ajusterCamera, vise, attendre, douce, animer, montrerMot, matiere, boite, embellir, charger, lancerConfettis, ajouterCible, etiquette, brillants, aChaqueImage, boucle, briller, voler, quat, attendreToucher, chargerHeros, melangeurs, creerHeros, preparerModele, eclairageHDRI,
+  LEGER, OMBRE, ESSAI_AUTO,
 } from './moteur.js';
+import { decorPeint } from './fond2d.js';
 import { sons, debloquer } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
 import { etat, sauver } from '../js/etat.js';
 
-// Plans de caméra : vue d'ensemble de l'atelier, et gros plan sur l'établi
-const PLANS = {
-  large: { pos: new THREE.Vector3(0, 1.9, 0.95), cible: new THREE.Vector3(0, 1.76, -2.0) },
-  etabli: { pos: new THREE.Vector3(0.36, 1.52, -0.22), cible: new THREE.Vector3(0.16, 1.3, -1.3) },
-};
-vise.copy(PLANS.large.cible);
-camera.position.copy(PLANS.large.pos);
+// Le décor est une image peinte (fonds/atelier.jpg). La caméra 3D est calée sur l'établi peint :
+// le dessus de l'établi est à y = 1,06 ; le panneau à outils et le tableau vert sont sur le mur (z = -2,5).
+const D = decorPeint({ url: 'fonds/atelier.jpg', l: 1672, h: 941, fov: 13.7, pos: new THREE.Vector3(0, 2.17, 7.73), cible: new THREE.Vector3(0, 1.385, -2.0), plan: 1.06 });
+/** Les plans de caméra deviennent des zooms sur l'image : plus la caméra était près de sa cible, plus on zoome. */
+function allerPlan(plan, duree = 1600) {
+  if (plan.x !== undefined) return D.allerPlan(plan, duree);
+  const largeur = Math.min(D.l, Math.max(460, plan.pos.distanceTo(plan.cible) * 560));
+  return D.allerPlan(largeur >= D.l * 0.98 ? D.TOUT : D.rectAutour(plan.cible, largeur), duree);
+}
+const PLANS = { large: D.TOUT };
+/** Un point du mur (z = -2,5) sous un pixel de l'image. */
+function mur(px, py, z = -2.5) {
+  const r = new THREE.Raycaster();
+  r.setFromCamera(new THREE.Vector2(px / D.l * 2 - 1, -(py / D.h * 2 - 1)), (() => { const c = new THREE.PerspectiveCamera(13.7, D.l / D.h, 0.05, 400); c.position.copy(D.position()); c.lookAt(0, 1.385, -2.0); c.updateMatrixWorld(true); return c; })());
+  const p = new THREE.Vector3();
+  r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), p);
+  return p;
+}
 
 // ------------------------------------------------------------------ la pièce
 
 function construirePiece() {
-  // Lumière : l'éclairage d'un vrai atelier (HDRI Poly Haven) + le soleil qui entre par la fenêtre
+  // Le décor (murs, fenêtre, panneau, établi, lampe) est peint : ici, seulement la lumière, et l'ombre sur l'établi.
   eclairageHDRI();
-  const soleil = new THREE.DirectionalLight('#fff1d6', 3.4);
+  D.appliquerVue();
+  const soleil = new THREE.DirectionalLight('#fff1d6', 2.8);
   soleil.position.set(-3, 4.5, 1.5);
   soleil.target.position.set(0, 1, -1.6);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(OMBRE, OMBRE);
-  Object.assign(soleil.shadow.camera, { left: -3, right: 3, top: 3, bottom: -2, near: 0.5, far: 12 });
+  Object.assign(soleil.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -1.5, near: 0.5, far: 12 });
   soleil.shadow.bias = -0.0004;
   soleil.shadow.radius = 4;
   scene.add(soleil, soleil.target);
-  scene.add(new THREE.HemisphereLight('#fff8ee', '#8a6a48', 0.5));
-
-  // Lampe d'atelier suspendue au-dessus de l'établi (abat-jour + ampoule + lumière douce)
-  const lampe = new THREE.SpotLight('#ffe7c2', 28, 6, Math.PI / 4.2, 0.7, 1.6);
-  lampe.position.set(0.1, 3.3, -1.3);
+  scene.add(new THREE.HemisphereLight('#fff8ee', '#8a6a48', 0.8));
+  const lampe = new THREE.SpotLight('#ffe7c2', 18, 6, Math.PI / 4.2, 0.7, 1.6);   // la lampe peinte éclaire l'établi
+  lampe.position.set(-0.1, 3.3, -1.6);
   lampe.target.position.set(0.05, 1.0, -1.5);
-  lampe.castShadow = !LEGER;          // sur tablette : une seule lumière fait des ombres
-  lampe.shadow.mapSize.set(1024, 1024);
-  lampe.shadow.bias = -0.0005;
-  lampe.shadow.radius = 6;
   scene.add(lampe, lampe.target);
-  const abat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.24, 48, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: '#2f7de1', side: THREE.DoubleSide, roughness: 0.3, clearcoat: 1 }));
-  abat.position.set(0.1, 3.42, -1.3);
-  const ampoule = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff3d0' }));
-  ampoule.position.set(0.1, 3.33, -1.3);
-  const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.2, 8), new THREE.MeshStandardMaterial({ color: '#2b2e36' }));
-  fil.position.set(0.1, 4.1, -1.3);
-  scene.add(abat, ampoule, fil);
-  // Un peu de lumière douce depuis la caméra, pour que rien ne soit dans le noir
   const face = new THREE.PointLight('#fff4e6', 3.5, 8, 1.6);
   face.position.set(0.4, 2.2, 0.6);
   scene.add(face);
-
-  // Sol, murs
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), matiere('wood_floor', { repete: 5 }));
-  sol.rotation.x = -Math.PI / 2;
-  sol.receiveShadow = true;
-  scene.add(sol);
-  const murMat = matiere('beige_wall_001', { repete: 3, couleur: '#fff4e2' });
-  const fond = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), murMat);
-  fond.position.set(0, 3, -2.55);
-  fond.receiveShadow = true;
-  scene.add(fond);
-  const gauche = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), murMat);
-  gauche.rotation.y = Math.PI / 2;
-  gauche.position.set(-3.2, 3, 1);
-  gauche.receiveShadow = true;
-  scene.add(gauche);
-
-  // Fenêtre (à gauche) : un rectangle lumineux et son cadre
-  const vitre = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.3), new THREE.MeshBasicMaterial({ color: '#cfeeff' }));
-  vitre.rotation.y = Math.PI / 2;
-  vitre.position.set(-3.19, 2.1, -0.6);
-  scene.add(vitre);
-  const cadre = new THREE.MeshStandardMaterial({ color: '#f7f2ea', roughness: 0.5 });
-  [[0, 0.68, 1.72, 0.08], [0, -0.68, 1.72, 0.08], [0.82, 0, 0.08, 1.4], [-0.82, 0, 0.08, 1.4], [0, 0, 0.05, 1.3], [0, 0, 1.6, 0.05]]
-    .forEach(([dz, dy, l, h]) => {
-      const b = boite(0.06, h, l, cadre, [-3.17, 2.1 + dy, -0.6 + dz]);
-      b.castShadow = false;
-    });
-
-  // Plinthe
-  boite(14, 0.12, 0.03, new THREE.MeshStandardMaterial({ color: '#e9dcc8', roughness: 0.6 }), [0, 0.06, -2.53]);
-
-  // Panneau à outils (bleu, percé de petits trous)
-  const toile = document.createElement('canvas');
-  toile.width = 1024; toile.height = 448;
-  const c = toile.getContext('2d');
-  c.fillStyle = '#5b8fd6'; c.fillRect(0, 0, 1024, 448);
-  c.fillStyle = '#3d6fb5';
-  for (let x = 24; x < 1024; x += 40) for (let y = 24; y < 448; y += 40) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
-  const texPanneau = new THREE.CanvasTexture(toile);
-  texPanneau.colorSpace = THREE.SRGBColorSpace;
-  const panneau = boite(3.2, 1.4, 0.04, new THREE.MeshStandardMaterial({ map: texPanneau, roughness: 0.55 }), [0, 2.55, -2.5]);
-  panneau.castShadow = false;
-
-  // L'établi (bois Poly Haven)
-  const bois = matiere('oak_veneer_01', { repete: 1, vernis: 0.6, relief: 1.6 });
-  const plateau = boite(3.4, 0.12, 1.25, bois, [0, 1.0, -1.65]);
-  plateau.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 0.4 : 1.2); });
-  const pieds = matiere('oak_veneer_01', { repete: 1, couleur: '#d9b48c' });
-  [[-1.55, -2.15], [1.55, -2.15], [-1.55, -1.15], [1.55, -1.15]].forEach(([x, z]) => boite(0.12, 0.94, 0.12, pieds, [x, 0.47, z]));
-  boite(3.2, 0.06, 1.0, pieds, [0, 0.3, -1.65]);
+  // une surface invisible sur l'établi peint : elle reçoit seulement les ombres des objets
+  const recoit = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  recoit.rotation.x = -Math.PI / 2;
+  recoit.position.set(0, 1.061, -1.65);
+  recoit.receiveShadow = true;
+  scene.add(recoit);
 }
 
 // ------------------------------------------------------------------ les 3 objets à construire (dessinés dans le code)
@@ -463,14 +416,24 @@ const PLAN_CHOIX = { pos: new THREE.Vector3(0.05, 2.2, 0.75), cible: new THREE.V
 
 let outils, oiseau, modeleClou, modeleVis, modeleVisTorx;
 const fixations = [];     // clous, vis, ronds posés pendant la partie (enlevés quand on recommence)
+let objetEnCours = null;  // l'objet qu'on construit (il se pousse sur le côté pendant le choix de l'outil)
+/** Pendant le choix de l'outil, l'objet glisse au bout de l'établi pour ne pas cacher le panneau peint. */
+async function degager(oui) {
+  const o = objetEnCours;
+  if (!o) return;
+  if (oui) { o.userData0 = o.groupe.position.clone(); fixations.forEach(f => o.groupe.attach(f)); }
+  const x0 = o.groupe.position.x, x1 = oui ? 1.2 : o.userData0.x;
+  await animer(600, e => { o.groupe.position.x = x0 + (x1 - x0) * e; });
+  if (!oui) fixations.forEach(f => scene.attach(f));
+}
 
 /** Où chaque outil est accroché sur le panneau. */
 function accrocher(o, cle, duree = 0) {
   const places = {
-    marteau: [new THREE.Vector3(-1.4, 2.86, -2.4), quat(0, 0, 0)],
-    rouge: [new THREE.Vector3(-0.4, 2.2, -2.4), quat(0, 0, -Math.PI / 2)],
-    bleu: [new THREE.Vector3(0.3, 2.2, -2.4), quat(0, 0, -Math.PI / 2)],
-    perceuse: [new THREE.Vector3(1.45, 2.6, -2.35), quat(0, 0, 0)],
+    marteau: [new THREE.Vector3(-0.98, 1.78, -2.4), quat(0, 0, 0)],
+    rouge: [new THREE.Vector3(-0.32, 1.36, -2.4), quat(0, 0, -Math.PI / 2)],   // (la position est celle de la pointe, en bas)
+    bleu: [new THREE.Vector3(0.18, 1.36, -2.4), quat(0, 0, -Math.PI / 2)],
+    perceuse: [new THREE.Vector3(1.02, 1.9, -2.35), quat(0, 0, 0)],
   };
   const [p0, q] = places[cle];
   const p = p0.clone();
@@ -547,8 +510,8 @@ async function demarrer() {
   Object.entries(outils).forEach(([cle, o]) => accrocher(o, cle));
   const auPanneau = o => () => o.pivot.position.z < -2.2 && o.pivot.visible;
   etiquette('Marteau', outils.marteau.pivot, [0, -0.55, 0.05], { couleur: '#8a4b2a', visible: auPanneau(outils.marteau) });
-  etiquette('Tournevis', outils.rouge.pivot, [0, -0.2, 0.05], { couleur: '#e2474f', visible: auPanneau(outils.rouge) });
-  etiquette('Tournevis', outils.bleu.pivot, [0, -0.2, 0.05], { couleur: '#2f7de1', visible: auPanneau(outils.bleu) });
+  etiquette('Tournevis', outils.rouge.pivot, [0, -0.07, 0.05], { couleur: '#e2474f', visible: auPanneau(outils.rouge) });
+  etiquette('Tournevis', outils.bleu.pivot, [0, -0.07, 0.05], { couleur: '#2f7de1', visible: auPanneau(outils.bleu) });
   etiquette('Perceuse', outils.perceuse.pivot, [-0.3, -0.42, 0.05], { couleur: '#e8890b', visible: auPanneau(outils.perceuse) });
   installerHeros();
   installerRangement();
@@ -558,17 +521,18 @@ async function demarrer() {
   boucle();
 
   // Écran de démarrage : le premier toucher débloque le son
-  await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));
+  if (!ESSAI_AUTO) await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));
   document.getElementById('demarrer').remove();
   debloquer();
-  camera.position.set(0, 2.2, 3.2);
   await allerPlan(PLANS.large, 2200);
 
   for (;;) {
     const objet = await choisirObjet();
-    const raccourci = location.hash;                     // pour les essais : #fin, #ranger, #secu
+    const raccourci = location.hash.startsWith('#auto') ? '' : location.hash;   // pour les essais : #fin, #ranger, #secu
     if (!raccourci) await mettreProtections();
+    objetEnCours = objet;
     if (raccourci) objet.monter(); else await objet.partie();
+    objetEnCours = null;
     fixations.forEach(f => objet.groupe.attach(f));      // les clous et les vis bougent avec l'objet
     if (raccourci !== '#ranger' && raccourci !== '#secu') { await objet.fin(); await attendre(1500); }
     if (raccourci !== '#secu' && raccourci !== '#fin') await ranger(objet);
@@ -577,6 +541,7 @@ async function demarrer() {
     fixations.splice(0).forEach(f => f.removeFromParent());
     oiseau.visible = false;
     scene.remove(objet.groupe);
+    if (ESSAI_AUTO) { window.__fini = objet.nom; console.log('partie finie :', objet.nom); return; }
   }
 }
 
@@ -587,7 +552,7 @@ async function choisirObjet() {
   const noms = objets.map(o => etiquette(o.mot, o.groupe, [0, -0.08, 0.35], { couleur: { nichoir: '#a0662e', bateau: '#2f86e8', voiture: '#e2474f' }[o.nom] }));
   await allerPlan(PLAN_CHOIX, 1500);
   dire('m1_choix');
-  const { o } = await attendreToucher(objets.map(o => ({ objet: o.groupe, o, decalage: new THREE.Vector3(0, 0.25, 0) })),
+  const { o } = await attendreToucher(objets.map(o => ({ objet: o.groupe, o, decalage: new THREE.Vector3(0, 0.25, 0) })).sort((a, b) => (b.o.nom === ESSAI_AUTO) - (a.o.nom === ESSAI_AUTO)),
     { aide: () => objets.forEach(x => animer(500, (e, t) => { x.groupe.position.y = 1.06 + Math.sin(t * Math.PI) * 0.08; }, y => y)) });
   sons.succes();
   montrerMot(o.mot);
@@ -625,7 +590,7 @@ async function poserPieces(meshes, o) {
 
 /** Étape « choisir le bon outil » : l'aide monte en 3 temps si l'enfant se trompe. */
 async function choisirOutil(bonCle, action, typeVis) {
-  await allerPlan(PLANS.large, 1300);
+  await Promise.all([allerPlan(PLANS.large, 1300), degager(true)]);
   const bon = outils[bonCle];
   const nomBon = OUTILS[bonCle].nom || bonCle;
   const quoi = action === 'visser' ? `visser_${typeVis}` : action;
@@ -634,7 +599,7 @@ async function choisirOutil(bonCle, action, typeVis) {
   for (;;) {
     const choix = await attendreToucher(Object.entries(outils).map(([cle, o]) => ({
       objet: o.pivot, cle, decalage: cle === 'rouge' || cle === 'bleu' ? new THREE.Vector3(-0.37, 0, 0) : o.centre.clone(),
-    })), { aide: () => briller(bon.modele, true) });
+    })).sort((a, b) => (ESSAI_AUTO ? (b.cle === bonCle) - (a.cle === bonCle) : 0)), { aide: () => briller(bon.modele, true) });   // (essai auto : le bon outil d'abord)
     if (choix.cle === bonCle) break;
     erreurs++;
     sons.indice();
@@ -649,6 +614,7 @@ async function choisirOutil(bonCle, action, typeVis) {
   sons.succes();
   montrerMot(OUTILS[bonCle].mot);
   dire(`m1_bon_${nomBon}`);
+  await degager(false);
   return bon;
 }
 
@@ -688,11 +654,9 @@ function finBravo(o, phrase) {
 
 let modeleLunettes, modeleCasque, modeleGant;
 let heros, protections;
-const POS_HEROS = new THREE.Vector3(2.05, 0.35, -1.15);   // debout sur un petit marchepied, à droite de l'établi
+const POS_HEROS = new THREE.Vector3(1.35, 0.35, -0.5);    // devant le bout droit de l'établi (on voit sa tête et ses épaules)
 
 function installerHeros() {
-  const marche = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.45), matiere('oak_veneer_01', { couleur: '#d9b48c', vernis: 0.4 }));
-  marche.position.set(POS_HEROS.x, 0.175, POS_HEROS.z); marche.castShadow = marche.receiveShadow = true; scene.add(marche);
   heros = creerHeros(0.85);
   heros.groupe.position.copy(POS_HEROS);
   heros.groupe.rotation.y = -0.5;          // il regarde un peu vers l'établi et vers nous
@@ -704,18 +668,12 @@ function installerHeros() {
   gantD.position.x = 0.09; gantG.position.x = -0.09;
   gants.add(gantD, gantG);
   protections = [
-    { nom: 'lunettes', mot: 'Lunettes', objet: preparerModele(modeleLunettes, lt * 1.02), depart: [2.5, 1.8, -2.36] },
-    { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: [2.15, 2.32, -2.32] },
-    { nom: 'gants', mot: 'Gants', objet: gants, depart: [1.8, 1.78, -2.4], gants: [gantG, gantD] },
+    // sur le tableau vert peint (ses crochets sont à x = 1420 et 1510 sur l'image)
+    { nom: 'lunettes', mot: 'Lunettes', objet: preparerModele(modeleLunettes, lt * 1.02), depart: mur(1390, 345, -2.36).toArray() },
+    { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: mur(1530, 265, -2.32).toArray() },
+    { nom: 'gants', mot: 'Gants', objet: gants, depart: mur(1500, 405, -2.4).toArray(), gants: [gantG, gantD] },
   ];
   protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => p.objet.parent === scene && p.objet.children.length > 0 }); });
-  // le coin sécurité : un panneau vert accroché au mur, avec un crochet sous chaque protection
-  const coin = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 0.03), new THREE.MeshPhysicalMaterial({ color: '#7fd65a', roughness: 0.45, clearcoat: 0.4 }));
-  coin.position.set(2.15, 2.0, -2.52); coin.receiveShadow = true; scene.add(coin);
-  [[2.15, 2.2], [2.5, 1.7], [1.8, 1.62]].forEach(([x, y]) => {
-    const crochet = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 10), new THREE.MeshStandardMaterial({ color: '#cfd4dc', metalness: 0.9, roughness: 0.3 }));
-    crochet.rotation.x = Math.PI / 2; crochet.position.set(x, y, -2.46); scene.add(crochet);
-  });
 }
 
 /** Où va chaque protection sur l'enfant (dans le repère de l'enfant). */
@@ -744,7 +702,7 @@ async function mettreProtections() {
     if (p.gants) { p.gants.forEach((g, i) => { p.objet.add(g); g.position.set(i ? 0.09 : -0.09, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(i ? 1 : -1, 1, 1); }); }
     scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(1);
   });
-  await allerPlan({ pos: new THREE.Vector3(0.75, 1.75, 1.9), cible: new THREE.Vector3(2.05, 1.42, -1.7) }, 1500);
+  await allerPlan(D.rectAutour(new THREE.Vector3(1.3, 1.55, -1.6), 820), 1500);   // le tableau vert et l'enfant
   protections.forEach(p => briller(p.objet, true));
   dire('m1_proteger');
   const restants = new Set(protections);
@@ -776,8 +734,8 @@ async function mettreProtections() {
 // ------------------------------------------------------------------ le rangement : la caisse à outils, la prise et le câble
 
 let caisse, prise, fiche, cable;
-const POS_CAISSE = new THREE.Vector3(1.15, 1.06, -1.5);
-const PRISE_MUR = new THREE.Vector3(0.75, 1.3, -2.5);
+const POS_CAISSE = new THREE.Vector3(0.9, 1.06, -1.7);
+const PRISE_MUR = mur(1420, 480);                         // sur le mur peint, sous le tableau vert
 
 function installerRangement() {
   caisse = new THREE.Group(); caisse.position.copy(POS_CAISSE); scene.add(caisse);
@@ -964,6 +922,7 @@ function petitePerceuse(branchee) {
 
 /** Écran 2.5 : 3 questions ; on touche la scène où l'on fait bien attention. */
 async function jeuSecurite() {
+  oiseau.visible = false;                       // l'oiseau du nichoir s'en va (il cachait les petites scènes)
   await allerPlan({ pos: new THREE.Vector3(0.05, 1.75, -0.05), cible: new THREE.Vector3(0.05, 1.25, -1.4) }, 1400);
   caisse.visible = false;
   await dire('m1_secu_intro');
@@ -978,7 +937,8 @@ async function jeuSecurite() {
     for (;;) {
       // toute la petite scène est touchable (plusieurs points par plateau), pas seulement son centre
       const points = [[0, 0.05, 0.1], [0, 0.3, 0], [0.22, 0.15, 0], [-0.22, 0.15, 0]];
-      const choix = await attendreToucher(plateaux.flatMap(p => points.map(d => ({ objet: p, decalage: new THREE.Vector3(...d) }))));
+      const ordre = ESSAI_AUTO ? [pBon, pMauvais] : plateaux;   // (essai auto : la bonne scène d'abord)
+      const choix = await attendreToucher(ordre.flatMap(p => points.map(d => ({ objet: p, decalage: new THREE.Vector3(...d) }))));
       if (choix.objet === pBon) break;
       sons.indice();
       animer(600, (e, t) => { pMauvais.rotation.y = Math.sin(t * Math.PI * 4) * 0.2 * (1 - t); }, x => x);

@@ -1,6 +1,6 @@
 // Fichier généré par outils/maj-sw.py — ne pas modifier à la main.
 // Garde tout le jeu sur la tablette pour qu'il marche sans Internet.
-const VERSION = 'petits-ateliers-4d6d9747f9';
+const VERSION = 'petits-ateliers-e462a75be7';
 const FICHIERS = [
  "./",
  "CREDITS.md",
@@ -206,21 +206,9 @@ const FICHIERS = [
  "essai3d/polices/Fredoka-Bold.ttf",
  "essai3d/polices/OFL.txt",
  "essai3d/textures/artist_workshop_1k.hdr",
- "essai3d/textures/beige_wall_001_diff.jpg",
- "essai3d/textures/beige_wall_001_nor.jpg",
- "essai3d/textures/beige_wall_001_rough.jpg",
- "essai3d/textures/oak_veneer_01_diff.jpg",
- "essai3d/textures/oak_veneer_01_nor.jpg",
- "essai3d/textures/oak_veneer_01_rough.jpg",
  "essai3d/textures/plywood_diff.jpg",
  "essai3d/textures/plywood_nor.jpg",
  "essai3d/textures/plywood_rough.jpg",
- "essai3d/textures/wood_floor_diff.jpg",
- "essai3d/textures/wood_floor_nor.jpg",
- "essai3d/textures/wood_floor_rough.jpg",
- "essai3d/textures/wood_table_001_diff.jpg",
- "essai3d/textures/wood_table_001_nor.jpg",
- "essai3d/textures/wood_table_001_rough.jpg",
  "fonds/atelier.jpg",
  "fonds/chamboule.jpg",
  "fonds/village.jpg",
