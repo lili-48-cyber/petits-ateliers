@@ -81,6 +81,10 @@ export const TEXTES = {
   m2_bravo_6: "Bravo {prenom} ! Tu as fait tomber les six boîtes !",
   m2_bravo_10: "Bravo {prenom} ! Tu as fait tomber les dix boîtes !",
   m2_nouvelle: "Une nouvelle pyramide !",
+  m2_niveau: "Choisis ton niveau : facile, moyen ou difficile !",
+  m2_facile: "Facile ! C'est parti !",
+  m2_moyen: "Moyen ! C'est parti !",
+  m2_difficile: "Difficile ! Vise bien !",
 
   // ---------- Monde 3 : les véhicules ----------
   // Écran 4.1 : choisir son véhicule

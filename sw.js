@@ -1,6 +1,6 @@
 // Fichier généré par outils/maj-sw.py — ne pas modifier à la main.
 // Garde tout le jeu sur la tablette pour qu'il marche sans Internet.
-const VERSION = 'petits-ateliers-649ce815e1';
+const VERSION = 'petits-ateliers-4d6d9747f9';
 const FICHIERS = [
  "./",
  "CREDITS.md",
@@ -71,6 +71,10 @@ const FICHIERS = [
  "assets/voix/m2_bravo_3.mp3",
  "assets/voix/m2_bravo_6.mp3",
  "assets/voix/m2_consigne.mp3",
+ "assets/voix/m2_difficile.mp3",
+ "assets/voix/m2_facile.mp3",
+ "assets/voix/m2_moyen.mp3",
+ "assets/voix/m2_niveau.mp3",
  "assets/voix/m2_nouvelle.mp3",
  "assets/voix/m2_surprise.mp3",
  "assets/voix/m3_aller_carriere.mp3",
@@ -171,6 +175,7 @@ const FICHIERS = [
  "decors/montagne.svg",
  "decors/ville.svg",
  "essai3d/chamboule.js",
+ "essai3d/fond2d.js",
  "essai3d/moteur.js",
  "essai3d/scene.js",
  "essai3d/style3d.css",

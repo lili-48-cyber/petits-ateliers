@@ -7,6 +7,7 @@ import {
   chargerHeros, creerHeros, preparerModele, ESSAI_AUTO,
   LEGER, OMBRE,
 } from './moteur.js';
+import { decorPeint, ombre } from './fond2d.js';
 import { sons, debloquer, jouerMusique } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
 
@@ -54,65 +55,11 @@ function sauter(o, h = 0.12) {
 // Le décor est une image peinte (fonds/village.jpg). La caméra 3D est réglée une fois pour toutes ;
 // chaque point de l'image correspond à un point du sol 3D (y = 0) : les véhicules roulent sur les routes peintes.
 const IMG = { l: 1672, h: 941, url: 'fonds/village.jpg' };
-const FOV = 22;
-const camBase = new THREE.PerspectiveCamera(FOV, IMG.l / IMG.h, 0.05, 400);
-let POS_CAM = V(0, 9, 7);
-function placerCamBase() { camBase.position.copy(POS_CAM); camBase.lookAt(0, 0, 0); camBase.updateMatrixWorld(true); camBase.updateProjectionMatrix(); }
-placerCamBase();
-const rayonSol = new THREE.Raycaster(), planSol = new THREE.Plane(V(0, 1, 0), 0);
-/** Le point du sol 3D sous un pixel de l'image. */
-function sol(px, py) {
-  rayonSol.setFromCamera(new THREE.Vector2(px / IMG.l * 2 - 1, -(py / IMG.h * 2 - 1)), camBase);
-  const p = new THREE.Vector3();
-  rayonSol.ray.intersectPlane(planSol, p);
-  return p;
-}
-/** Le pixel de l'image où se trouve un point 3D. */
-function versImage(p) {
-  const q = p.clone().project(camBase);
-  return { x: (q.x + 1) / 2 * IMG.l, y: (1 - q.y) / 2 * IMG.h };
-}
+const D = decorPeint({ ...IMG, fov: 22, pos: V(0, 9, 7) });
 // l'échelle : un véhicule (~1,3 m dans le monde 3D) mesure environ 90 pixels sur l'image, en bas de la boucle
-{
-  const d = sol(800, 568).distanceTo(sol(890, 568));
-  POS_CAM = POS_CAM.multiplyScalar(1.3 / d);
-  placerCamBase();
-}
-
-// --- ce qu'on voit : un rectangle de l'image (zoom), en remplissant l'écran ; la 3D suit exactement ---
-const fond = document.getElementById('fond');
-fond.style.backgroundImage = `url(${IMG.url})`;
-let vue = { x: 0, y: 0, w: IMG.l, h: IMG.h }, flou = 0;
-function appliquerVue() {
-  const W = innerWidth, Hh = innerHeight;
-  const s = Math.max(W / vue.w, Hh / vue.h);
-  const pleineL = IMG.l * s, pleineH = IMG.h * s;
-  let x = (vue.x + vue.w / 2) * s - W / 2, y = (vue.y + vue.h / 2) * s - Hh / 2;
-  x = Math.max(0, Math.min(pleineL - W, x)); y = Math.max(0, Math.min(pleineH - Hh, y));
-  camera.fov = FOV; camera.aspect = IMG.l / IMG.h;
-  camera.setViewOffset(pleineL, pleineH, x, y, W, Hh);
-  camera.updateProjectionMatrix();
-  fond.style.backgroundSize = `${pleineL}px ${pleineH}px`;
-  fond.style.backgroundPosition = `${-x}px ${-y}px`;
-  fond.style.filter = flou > 0.05 ? `blur(${flou}px)` : '';
-}
-addEventListener('resize', appliquerVue);
-// la caméra reste exactement à sa place (pas de « respiration ») : sinon la 3D glisserait sur l'image
-aChaqueImage.push(() => { camera.position.copy(POS_CAM); vise.set(0, 0, 0); });
-/** Va doucement vers un rectangle de l'image ; flou : le fond devient flou (gros plan). */
-function allerPlan(cible, duree = 1200, { flou: f = 0 } = {}) {
-  const v0 = { ...vue }, f0 = flou;
-  return animer(duree, t => {
-    for (const k of ['x', 'y', 'w', 'h']) vue[k] = v0[k] + (cible[k] - v0[k]) * t;
-    flou = f0 + (f - f0) * t;
-    appliquerVue();
-  });
-}
-/** Un rectangle de l'image (16/9), centré sur un point 3D. */
-function rectAutour(p, largeur = 620) {
-  const c = versImage(p);
-  return { x: c.x - largeur / 2, y: c.y - largeur * 9 / 32, w: largeur, h: largeur * 9 / 16 };
-}
+D.echelle(800, 568, 890, 568, 1.3);
+const { sol, versImage, allerPlan, rectAutour, appliquerVue } = D;
+const POS_CAM = D.position();
 
 // La boucle de route, relevée sur l'image (centre de la route), puis lissée
 const BOUCLE_IMG = [[700, 302], [850, 303], [1000, 305], [1100, 312], [1160, 335], [1195, 370], [1212, 420], [1212, 470], [1195, 515], [1150, 545],
@@ -143,20 +90,6 @@ for (const l of Object.values(LIEUX)) {
   l.centre = l.bout.clone().addScaledVector(l.dehors, 1.5);
 }
 const DEPART = BOUCLE.reduce((b, p, i) => (p.distanceTo(sol(830, 568)) < BOUCLE[b].distanceTo(sol(830, 568)) ? i : b), 0);
-
-/** Une ombre douce sous un objet (une tache sombre, bien moins coûteuse que de vraies ombres). */
-const texOmbre = toile(128, 128, (c, l, h) => {
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.6, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g; c.fillRect(0, 0, l, h);
-});
-const matOmbre = new THREE.MeshBasicMaterial({ map: texOmbre, transparent: true, depthWrite: false });
-function ombre(parent, lx, lz = lx) {
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(lx, lz), matOmbre);
-  o.rotation.x = -Math.PI / 2; o.position.y = 0.01; o.renderOrder = -1;
-  parent.add(o);
-  return o;
-}
 
 function toitPrisme(l, h, p, m) {
   const forme = new THREE.Shape([new THREE.Vector2(-l / 2, 0), new THREE.Vector2(l / 2, 0), new THREE.Vector2(0, h)]);

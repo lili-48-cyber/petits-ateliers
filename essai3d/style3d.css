@@ -42,3 +42,17 @@
       background: linear-gradient(90deg, #7fd65a var(--v, 100%), #dfe5ee var(--v, 100%)); }
     #volume::-webkit-slider-thumb { -webkit-appearance: none; width: 7vh; height: 7vh; border-radius: 50%; background: #2f7de1; border: 0.8vh solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.3); }
     #volume::-moz-range-thumb { width: 6vh; height: 6vh; border-radius: 50%; background: #2f7de1; border: 0.8vh solid #fff; }
+
+/* Le choix du niveau (chamboule-tout) : trois gros boutons avec des piles de conserves */
+.choix-niveau { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; gap: 5vw;
+  background: rgba(20, 20, 40, 0.35); }
+.choix-niveau .niveau { width: 26vw; max-width: 34vh; aspect-ratio: 1 / 1.1; border: none; border-radius: 6vh; background: #fff;
+  box-shadow: 0 1.5vh 3vh rgba(0,0,0,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+  animation: respire 1.8s ease-in-out infinite; }
+.choix-niveau .niveau:nth-child(2) { animation-delay: .3s; } .choix-niveau .niveau:nth-child(3) { animation-delay: .6s; }
+.choix-niveau .niveau:active { transform: scale(0.92); }
+.choix-niveau .pile { display: flex; flex-direction: column; align-items: center; }
+.choix-niveau .pile div { display: flex; margin-top: -1.5vh; }
+.choix-niveau .pile img { width: 7vh; height: 7vh; }
+.choix-niveau span { font: 700 4vh 'Bulle', system-ui; text-transform: uppercase; color: #fff; -webkit-text-stroke: 0.2em var(--c); paint-order: stroke fill; letter-spacing: .04em; }
+.choix-niveau .facile { --c: #3fb54a; } .choix-niveau .moyen { --c: #f0a11a; } .choix-niveau .difficile { --c: #e2474f; }

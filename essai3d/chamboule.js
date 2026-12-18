@@ -1,24 +1,27 @@
-// Le chamboule-tout en 3D : un stand de fête foraine, des pyramides de boîtes sur le comptoir.
-// L'enfant touche où il veut : la balle part du bas de l'écran (c'est lui qui lance) vers ce point. Les boîtes touchées
-// volent, rebondissent sur le fond du stand et retombent sur l'étagère ou par terre ; celles qui n'ont plus rien dessous tombent aussi.
-// Toutes tombées → « Bravo ! », confettis, puis une nouvelle pyramide (5 pyramides, puis d'autres couleurs).
+// Le chamboule-tout : le stand de fête foraine est une image peinte ; les boîtes et la balle sont en 3D.
+// D'abord on choisit le niveau (facile, moyen, difficile). L'enfant touche où il veut : la balle part du bas
+// de l'écran (c'est lui qui lance). Une boîte touchée fait un petit saut et disparaît ; celles qui n'ont plus
+// rien dessous aussi. Toutes tombées → « Bravo ! », puis une pyramide un peu plus grande et plus variée.
 import {
-  THREE, surInactivite, rendu, scene, camera, vise, attendre, animer, allerPlan, montrerMot, matiere, boite,
-  lancerConfettis, aChaqueImage, boucle, eclairageHDRI,
-  LEGER, OMBRE,
+  THREE, surInactivite, rendu, scene, camera, attendre, animer, montrerMot,
+  lancerConfettis, aChaqueImage, boucle, eclairageHDRI, ESSAI_AUTO, LEGER,
 } from './moteur.js';
+import { decorPeint, ombre } from './fond2d.js';
 import { sons, debloquer, jouerMusique } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
 
-// ------------------------------------------------------------------ le stand
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const sansAttendre = p => { p?.catch?.(() => {}); };
 
-// Un stand profond : on joue depuis l'avant (la caméra = les yeux de l'enfant), les boîtes sont tout au fond, sur une étagère.
-const STAND = { x: 1.8, zFond: -3.0, zAvant: 0.9, haut: 2.9 };     // côtés, mur du fond, devant, hauteur
-const ETAGERE = { y: 0.9, z1: -2.95, z2: -2.15 };                  // dessus de l'étagère du fond
-const Z_PYRAMIDE = -2.55;
-const PLAN = { pos: new THREE.Vector3(0, 1.5, 1.7), cible: new THREE.Vector3(0, 1.3, -2.55) };
+// ------------------------------------------------------------------ le stand peint et l'étagère
 
-/** Une texture dessinée à la main sur une toile (rayures, étiquettes…). */
+// L'étagère peinte : le dessus est sur la ligne y = 482 de l'image, de x = 260 à x = 1410
+const D = decorPeint({ url: 'fonds/chamboule.jpg', l: 1672, h: 941, fov: 30, pos: V(0, 0.9, 6) });
+const B0 = 0.3;                                   // la taille d'une boîte « normale » (mètres)
+D.echelle(836, 482, 906, 482, B0 * 1.04);         // une boîte normale fait environ 70 pixels de large
+const ETAGERE = { centre: D.sol(836, 482), gauche: D.sol(270, 482).x, droite: D.sol(1400, 482).x };
+
+/** Une texture dessinée à la main sur une toile. */
 function toile(l, h, dessin) {
   const c = document.createElement('canvas');
   c.width = l; c.height = h;
@@ -30,146 +33,152 @@ function toile(l, h, dessin) {
 }
 const laque = (couleur, extra = {}) => new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.1, ...extra });
 
-function construireStand() {
-  eclairageHDRI();
-  scene.background = new THREE.Color('#ffe8cc');
-  const soleil = new THREE.DirectionalLight('#fff1d6', 2.6);
-  soleil.position.set(1.2, 5, 2.5);
-  soleil.target.position.set(0, 1, -2.4);
-  soleil.castShadow = true;
-  soleil.shadow.mapSize.set(OMBRE, OMBRE);
-  Object.assign(soleil.shadow.camera, { left: -2.5, right: 2.5, top: 3, bottom: -3, near: 0.5, far: 12 });
-  soleil.shadow.bias = -0.0004;
-  soleil.shadow.radius = 4;
-  scene.add(soleil, soleil.target);
-  scene.add(new THREE.HemisphereLight('#fff8ee', '#a07850', 0.7));
-  const lampe = new THREE.PointLight('#fff0dd', 6, 7, 1.4);
-  lampe.position.set(0, 2.5, -1.6);
+function eclairer() {
+  eclairageHDRI('essai3d/textures/artist_workshop_1k.hdr', 0.8);
+  rendu.shadowMap.enabled = false;              // pas de vraies ombres : une tache douce sous les boîtes
+  const lampe = new THREE.DirectionalLight('#fff1d6', 2.4);
+  lampe.position.set(1.5, 4, 5);
   scene.add(lampe);
-
-  // le plancher du stand
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), matiere('wood_floor', { repete: 5 }));
-  sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
-
-  // le fond : des rayures rouges et blanches, et le nom du jeu peint en haut
-  const rayures = toile(1024, 768, (c, l, h) => {
-    for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#ff5a6e'; c.fillRect(i * l / 12, 0, l / 12, h); }
-    c.fillStyle = '#2f5fb3'; c.beginPath(); c.roundRect(212, 40, 600, 110, 55); c.fill();
-    c.font = '700 60px Bulle, system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#ffffff'; c.fillText('CHAMBOULE-TOUT', l / 2, 98);
-  });
-  const fond = boite(STAND.x * 2, STAND.haut, 0.05, new THREE.MeshPhysicalMaterial({ map: rayures, roughness: 0.6, clearcoat: 0.2 }), [0, STAND.haut / 2, STAND.zFond - 0.025]);
-  fond.castShadow = false;
-  // les côtés, sur toute la profondeur (les boîtes rebondissent dessus)
-  const profondeur = STAND.zAvant - STAND.zFond;
-  [-1, 1].forEach(c => {
-    const cote = boite(0.05, STAND.haut, profondeur, laque('#ffd23f'), [c * (STAND.x + 0.025), STAND.haut / 2, STAND.zFond + profondeur / 2]);
-    cote.castShadow = false;
-    boite(0.12, STAND.haut, 0.12, laque('#2f5fb3'), [c * (STAND.x + 0.06), STAND.haut / 2, STAND.zAvant]);
-  });
-  // l'étagère du fond, avec sa bande peinte
-  const bois = matiere('oak_veneer_01', { vernis: 0.6, relief: 1.4 });
-  boite(STAND.x * 2, 0.08, ETAGERE.z2 - ETAGERE.z1 + 0.05, bois, [0, ETAGERE.y - 0.04, (ETAGERE.z1 + ETAGERE.z2) / 2]);
-  const devant = toile(1024, 128, (c, l, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ffd23f' : '#ff4d5e'; c.fillRect(i * l / 16, 0, l / 16, h); } });
-  boite(STAND.x * 2, ETAGERE.y - 0.08, 0.05, new THREE.MeshPhysicalMaterial({ map: devant, roughness: 0.4, clearcoat: 0.5 }), [0, (ETAGERE.y - 0.08) / 2, ETAGERE.z2]);
-
-  // le lambrequin (le bord festonné du toit) et les ampoules, en haut de l'écran
-  const couleurs = ['#ff4d5e', '#ffd23f', '#2fb8ff', '#7fd65a'];
-  for (let i = 0; i < 16; i++) {
-    const x = -1.87 + i * 0.25;
-    const feston = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24, Math.PI, Math.PI), laque(couleurs[i % 4], { side: THREE.DoubleSide }));
-    feston.position.set(x, 2.25, -0.4);
-    scene.add(feston);
-    const ampoule = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff3b0' }));
-    ampoule.position.set(x, 2.12, -0.38);
-    scene.add(ampoule);
-  }
-  boite(STAND.x * 2 + 0.2, 0.3, 0.06, laque('#ff4d5e'), [0, 2.4, -0.4]);
+  scene.add(new THREE.HemisphereLight('#fff4e0', '#8a4a2a', 1.0));
+  D.appliquerVue();
 }
 
-// ------------------------------------------------------------------ les boîtes
+// ------------------------------------------------------------------ les boîtes (matières et formes partagées)
 
-// Chaque boîte : [colonne (en largeurs de boîte, 0 = centre), rangée (0 = posée sur le comptoir), type]
-// type : c = conserve, p = carton, s = surprise
-const PYRAMIDES = [
-  { taille: 150, boites: [[-0.5, 0, 'c'], [0.5, 0, 'c'], [0, 1, 'c']] },
-  { taille: 140, boites: [[-1, 0, 'c'], [0, 0, 'c'], [1, 0, 'c'], [-0.5, 1, 'c'], [0.5, 1, 'c'], [0, 2, 'c']] },
-  { taille: 140, boites: [[-2, 0, 'p'], [-1, 0, 'p'], [-2, 1, 'p'], [-1, 1, 'p'], [1.5, 0, 'c'], [1.5, 1, 'c']] },
-  { taille: 120, boites: [[-1.5, 0, 'c'], [-0.5, 0, 'c'], [0.5, 0, 'c'], [1.5, 0, 'c'], [-1, 1, 'c'], [0, 1, 'c'], [1, 1, 'c'], [-0.5, 2, 'c'], [0.5, 2, 'c'], [0, 3, 's']] },
-  { taille: 120, boites: [[-1.5, 0, 'p'], [-0.5, 0, 'c'], [0.5, 0, 's'], [1.5, 0, 'p'], [-1, 1, 'c'], [0, 1, 'p'], [1, 1, 'c'], [-0.5, 2, 's'], [0.5, 2, 'c'], [0, 3, 'p']] },
-];
 const TEINTES = [['#ff4d5e', '#ffd23f'], ['#2fb8ff', '#ffffff'], ['#7fd65a', '#ffef5a'], ['#a98bff', '#ffc2e0']];
-
 const metal = new THREE.MeshPhysicalMaterial({ color: '#dfe4ec', metalness: 1, roughness: 0.18 });
+const cache = new Map();
+/** Une seule fois par forme / couleur (sinon la mémoire de la tablette se remplit à chaque pyramide). */
+const garder = (cle, fabrique) => { if (!cache.has(cle)) cache.set(cle, fabrique()); return cache.get(cle); };
+
 function conserve(B, [c1, c2]) {
-  const etiq = toile(512, 256, (c, l, h) => {
-    c.fillStyle = c1; c.fillRect(0, 0, l, h);
-    c.fillStyle = c2; c.fillRect(0, h * 0.38, l, h * 0.24);
-    c.fillStyle = '#ffffff';
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(l * (i + 0.5) / 3, h * 0.5, h * 0.16, 0, 7); c.fill(); }
-    c.fillStyle = c1;
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(l * (i + 0.5) / 3, h * 0.5, h * 0.08, 0, 7); c.fill(); }
-  });
+  const etiq = garder(`etiq-${c1}-${c2}`, () => new THREE.MeshPhysicalMaterial({
+    roughness: 0.3, clearcoat: 0.8, map: toile(512, 256, (c, l, h) => {
+      c.fillStyle = c1; c.fillRect(0, 0, l, h);
+      c.fillStyle = c2; c.fillRect(0, h * 0.38, l, h * 0.24);
+      c.fillStyle = '#ffffff';
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(l * (i + 0.5) / 3, h * 0.5, h * 0.16, 0, 7); c.fill(); }
+      c.fillStyle = c1;
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(l * (i + 0.5) / 3, h * 0.5, h * 0.08, 0, 7); c.fill(); }
+    }),
+  }));
   const g = new THREE.Group();
   const r = B * 0.42;
-  const corps = new THREE.Mesh(new THREE.CylinderGeometry(r, r, B * 0.86, 40), new THREE.MeshPhysicalMaterial({ map: etiq, roughness: 0.3, clearcoat: 0.8 }));
-  g.add(corps);
+  g.add(new THREE.Mesh(garder(`cyl-${B}`, () => new THREE.CylinderGeometry(r, r, B * 0.86, 36)), etiq));
   [-1, 1].forEach(s => {
-    const bord = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.97, r * 0.97, B * 0.07, 40), metal);
+    const bord = new THREE.Mesh(garder(`bord-${B}`, () => new THREE.CylinderGeometry(r * 0.97, r * 0.97, B * 0.07, 36)), metal);
     bord.position.y = s * B * 0.465; g.add(bord);
   });
   return g;
 }
 function carton(B) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(B * 0.92, B * 0.92, B * 0.92), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.85 })));
-  const scotch = new THREE.Mesh(new THREE.BoxGeometry(B * 0.2, B * 0.93, B * 0.93), new THREE.MeshPhysicalMaterial({ color: '#f2d8a8', roughness: 0.3, clearcoat: 0.6 }));
-  g.add(scotch);
+  g.add(new THREE.Mesh(garder(`carton-${B}`, () => new THREE.BoxGeometry(B * 0.92, B * 0.92, B * 0.92)), garder('m-carton', () => new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.85 }))));
+  g.add(new THREE.Mesh(garder(`scotch-${B}`, () => new THREE.BoxGeometry(B * 0.2, B * 0.93, B * 0.93)), garder('m-scotch', () => laque('#f2d8a8', { roughness: 0.3, clearcoat: 0.6 }))));
   return g;
 }
 function cadeau(B) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(B * 0.9, B * 0.9, B * 0.9), laque('#ff8ad1')));
-  const ruban = laque('#ffd23f');
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(B * 0.16, B * 0.91, B * 0.91), ruban));
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(B * 0.91, B * 0.91, B * 0.16), ruban));
+  const ruban = garder('m-ruban', () => laque('#ffd23f'));
+  g.add(new THREE.Mesh(garder(`cad-${B}`, () => new THREE.BoxGeometry(B * 0.9, B * 0.9, B * 0.9)), garder('m-cadeau', () => laque('#ff8ad1'))));
+  g.add(new THREE.Mesh(garder(`rub1-${B}`, () => new THREE.BoxGeometry(B * 0.16, B * 0.91, B * 0.91)), ruban));
+  g.add(new THREE.Mesh(garder(`rub2-${B}`, () => new THREE.BoxGeometry(B * 0.91, B * 0.91, B * 0.16)), ruban));
   [-1, 1].forEach(s => {
-    const noeud = new THREE.Mesh(new THREE.TorusGeometry(B * 0.1, B * 0.035, 12, 24), ruban);
+    const noeud = new THREE.Mesh(garder(`noeud-${B}`, () => new THREE.TorusGeometry(B * 0.1, B * 0.035, 10, 20)), ruban);
     noeud.position.set(s * B * 0.09, B * 0.5, 0); noeud.rotation.y = Math.PI / 2; noeud.rotation.x = s * 0.5;
     g.add(noeud);
   });
   return g;
 }
 
-// ------------------------------------------------------------------ la balle
+// ------------------------------------------------------------------ les pyramides : de plus en plus grandes et variées
 
-const texBalle = toile(256, 128, (c, l, h) => {
-  ['#ff4d5e', '#ffffff', '#2fb8ff', '#ffd23f', '#ffffff', '#7fd65a'].forEach((coul, i) => { c.fillStyle = coul; c.fillRect(i * l / 6, 0, l / 6 + 1, h); });
-});
-function balle() {
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 32, 20), new THREE.MeshPhysicalMaterial({ map: texBalle, roughness: 0.3, clearcoat: 0.8 }));
-  b.castShadow = true;
+// Une boîte : [colonne (en largeurs de boîte, 0 = centre), rangée (0 = posée sur l'étagère), type]
+// type : c = conserve, p = carton, s = surprise (un cadeau)
+const pyramide = (n, x0 = 0, type = 'c') => {
+  const b = [];
+  for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) b.push([x0 - (n - r - 1) / 2 + i, r, type === 'mix' ? ((i + r) % 3 ? 'c' : 'p') : type]);
   return b;
+};
+const mur = (larg, haut, x0, type = 'p') => {
+  const b = [];
+  for (let r = 0; r < haut; r++) for (let i = 0; i < larg; i++) b.push([x0 - (larg - 1) / 2 + i, r, type]);
+  return b;
+};
+const surprise = (b, k = 1) => { b.filter(x => x[1] === Math.max(...b.map(y => y[1]))).slice(0, k).forEach(x => { x[2] = 's'; }); return b; };
+const FORMES = [
+  () => pyramide(2),                                                    // 3 boîtes
+  () => pyramide(3),                                                    // 6
+  () => [...mur(2, 2, -1.6, 'p'), ...pyramide(2, 1.6)],                 // des cartons d'un côté, des conserves de l'autre
+  () => surprise(pyramide(4)),                                          // 10, avec une surprise en haut
+  () => [...mur(3, 2, -2.2, 'p'), ...mur(1, 3, 2.2, 'c')],              // un mur et une tour
+  () => [...pyramide(3, -2.1), ...surprise(pyramide(3, 2.1, 'p'))],     // deux pyramides
+  () => surprise(pyramide(5, 0, 'mix'), 1),                             // 15, mélangées
+  () => [...mur(2, 3, -3.4, 'p'), ...pyramide(4), ...mur(1, 4, 3.4, 'c')],
+  () => [...surprise(pyramide(4, -2.6)), ...surprise(pyramide(4, 2.6, 'p'))],
+  () => surprise(pyramide(6, 0, 'mix'), 2),                             // 21
+];
+/** La pyramide numéro n : d'abord la liste, ensuite de grandes pyramides mélangées. */
+function forme(n) {
+  if (n < FORMES.length) return FORMES[n]();
+  const k = n - FORMES.length;
+  return k % 2 ? [...surprise(pyramide(4, -2.6, 'mix')), ...surprise(pyramide(4, 2.6, 'mix'))] : surprise(pyramide(6, 0, 'mix'), 3);
+}
+
+// ------------------------------------------------------------------ les niveaux de difficulté
+
+const NIVEAUX = {
+  facile: { mot: 'Facile', debut: 0, portee: 3.0, aide: 2 },        // presque chaque balle touche
+  moyen: { mot: 'Moyen', debut: 2, portee: 1.7, aide: 3 },
+  difficile: { mot: 'Difficile', debut: 4, portee: 0.9, aide: 5 },   // il faut bien viser
+};
+let reglage = NIVEAUX.facile;
+
+/** L'écran du début : trois gros boutons (une, trois ou six conserves). */
+function choisirNiveau() {
+  return new Promise(resolve => {
+    const ecran = document.createElement('div');
+    ecran.className = 'choix-niveau';
+    const piles = { facile: [1], moyen: [1, 2], difficile: [1, 2, 3] };
+    for (const [cle, rangs] of Object.entries(piles)) {
+      const b = document.createElement('button');
+      b.className = 'niveau ' + cle;
+      b.innerHTML = `<div class="pile">${rangs.map(k => `<div>${'<img src="img/canned_food.png" alt="">'.repeat(k)}</div>`).join('')}</div><span>${NIVEAUX[cle].mot}</span>`;
+      b.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        sons.succes();
+        surInactivite(null);
+        ecran.remove();
+        resolve(cle);
+      });
+      ecran.appendChild(b);
+    }
+    document.body.appendChild(ecran);
+    sansAttendre(dire('m2_niveau'));
+    surInactivite(() => { repeter(); });
+    if (ESSAI_AUTO) setTimeout(() => ecran.querySelector('.' + (NIVEAUX[ESSAI_AUTO] ? ESSAI_AUTO : 'facile')).dispatchEvent(new PointerEvent('pointerdown')), 300);
+  });
 }
 
 // ------------------------------------------------------------------ le jeu
 
-let niveau = 0, boites = [], balles = [], tombees = 0, rates = 0, fini = true;
+let numero = 0, boites = [], balles = [], tombees = 0, rates = 0, fini = true;
 
 function nouvellePyramide() {
-  const p = PYRAMIDES[niveau % PYRAMIDES.length];
-  const teinte = TEINTES[Math.floor(niveau / PYRAMIDES.length) % TEINTES.length];
-  const B = p.taille / 150 * 0.36;
-  boites.forEach(b => scene.remove(b.objet));
-  boites = p.boites.map(([col, rang, type], i) => {
-    const objet = type === 'c' ? conserve(B, teinte) : type === 'p' ? carton(B) : cadeau(B);
-    objet.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const ty = ETAGERE.y + rang * B * 0.93 + B * 0.465;
-    const b = {
-      objet, type, rang, B, x: col * B * 1.04, ty,
-      v: new THREE.Vector3(), w: new THREE.Vector3(), etat: 'arrivee', repos: 0,
-    };
-    objet.position.set(b.x, ty + 1.2 + rang * 0.25 + i * 0.08, Z_PYRAMIDE);
+  const liste = forme(numero);
+  const teinte = TEINTES[Math.floor(numero / 3) % TEINTES.length];
+  // la taille des boîtes : la pyramide doit tenir sur l'étagère, et ne pas monter jusqu'au toit
+  const largeur = Math.max(...liste.map(b => b[0])) - Math.min(...liste.map(b => b[0])) + 1;
+  const hauteur = Math.max(...liste.map(b => b[1])) + 1;
+  const B = Math.min(B0 * 1.6, (ETAGERE.droite - ETAGERE.gauche) * 0.92 / (largeur * 1.04), B0 * 5.2 / hauteur);
+  const Bq = Math.round(B * 100) / 100;           // arrondi : les formes se partagent mieux
+  boites.forEach(b => scene.remove(b.objet));     // formes et matières sont partagées : rien à jeter
+  boites = liste.map(([col, rang, type], i) => {
+    const objet = type === 'c' ? conserve(Bq, teinte) : type === 'p' ? carton(Bq) : cadeau(Bq);
+    if (rang === 0) ombre(objet, Bq * 1.15, Bq * 0.8).position.y = -Bq * 0.46;
+    const ty = ETAGERE.centre.y + rang * Bq * 0.93 + Bq * 0.465;
+    const b = { objet, type, rang, B: Bq, x: ETAGERE.centre.x + col * Bq * 1.04, ty, v: 0, etat: 'arrivee' };
+    objet.position.set(b.x, ty + 0.8 + rang * 0.2 + i * 0.04, ETAGERE.centre.z);
     objet.rotation.y = (Math.random() - 0.5) * 0.3;
     scene.add(objet);
     return b;
@@ -178,7 +187,23 @@ function nouvellePyramide() {
   fini = false;
 }
 
-// Une boîte qui n'a plus rien dessous tombe aussi.
+/** Une boîte touchée : un petit saut en arrière, elle bascule, puis disparaît. */
+function faireTomber(b, delai = 0) {
+  if (b.etat === 'tombe' || b.etat === 'partie') return;
+  b.etat = 'tombe';
+  const o = b.objet, p0 = o.position.clone(), r0 = o.rotation.clone();
+  const sens = Math.random() < 0.5 ? -1 : 1;
+  setTimeout(() => {
+    animer(450, (e, t) => {
+      o.position.set(p0.x + sens * 0.08 * t, p0.y + Math.sin(t * Math.PI) * b.B * 0.7, p0.z - 0.25 * t);
+      o.rotation.set(r0.x - 1.2 * t, r0.y, r0.z + sens * 0.8 * t);
+      o.scale.setScalar(t < 0.6 ? 1 : Math.max(0.001, 1 - (t - 0.6) / 0.4));
+    }, x => x).then(() => { o.visible = false; b.etat = 'partie'; });
+    compter(b);
+  }, delai);
+}
+
+// Une boîte qui n'a plus rien dessous tombe aussi (un peu après).
 function verifierAppuis() {
   let change = true;
   while (change) {
@@ -188,39 +213,61 @@ function verifierAppuis() {
       const dessous = boites.filter(d => d.etat === 'pose' && d.rang === b.rang - 1 && Math.abs(d.x - b.x) < b.B * 0.95);
       const appui = dessous.some(d => Math.abs(d.x - b.x) < b.B * 0.3)
         || (dessous.some(d => d.x < b.x) && dessous.some(d => d.x > b.x));
-      if (!appui) { faireTomber(b, new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.6, -0.8)); change = true; }
+      if (!appui) { faireTomber(b, 150 + Math.random() * 200); change = true; }
     }
   }
 }
 
-function faireTomber(b, v) {
-  b.etat = 'tombe';
-  b.v.copy(v);
-  b.w.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 14);
+function compter(b) {
+  tombees++;
+  sons.plouf();
+  montrerMot(String(tombees));
+  if (b.type === 's') sortirSurprise(b);
+  if (tombees === boites.length) victoire();
 }
 
-/** Lance une balle vers le point touché (x, y à l'écran). */
+const SURPRISES = ['img/teddy_bear.png', 'img/clown_face.png'].map(u => new THREE.TextureLoader().load(u, t => { t.colorSpace = THREE.SRGBColorSpace; }));
+const BRUITS = ['boing', 'pouet', 'coincoin'];
+function sortirSurprise(b) {
+  sons[BRUITS[Math.floor(Math.random() * BRUITS.length)]]();
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SURPRISES[Math.floor(Math.random() * SURPRISES.length)], transparent: true }));
+  const p0 = b.objet.position.clone();
+  scene.add(s);
+  animer(2400, (_, t) => {
+    const monte = Math.min(t / 0.35, 1);
+    s.scale.setScalar(0.6 * (0.2 + 0.8 * Math.sin(monte * Math.PI / 2)));
+    s.position.set(p0.x, p0.y + 0.2 + 0.4 * Math.sin(monte * Math.PI / 2), p0.z + 0.3);
+    s.material.opacity = t > 0.85 ? (1 - t) / 0.15 : 1;
+  }, x => x).then(() => { scene.remove(s); s.material.dispose(); });
+  dire('m2_surprise', { consigne: false });
+}
+
+// --- la balle : elle part du bas de l'écran ---
+const texBalle = toile(256, 128, (c, l, h) => {
+  ['#ff4d5e', '#ffffff', '#2fb8ff', '#ffd23f', '#ffffff', '#7fd65a'].forEach((coul, i) => { c.fillStyle = coul; c.fillRect(i * l / 6, 0, l / 6 + 1, h); });
+});
+const geoBalle = new THREE.SphereGeometry(0.07, 28, 18), matBalle = new THREE.MeshPhysicalMaterial({ map: texBalle, roughness: 0.3, clearcoat: 0.8 });
+
 const rayon = new THREE.Raycaster();
-const planPyramide = new THREE.Plane(new THREE.Vector3(0, 0, 1), -Z_PYRAMIDE);
 function lancer(e) {
-  if (fini || balles.filter(b => b.etat === 'vole').length >= 4) return;   // seulement les balles encore en l'air
+  if (fini || balles.length >= 4) return;
   const souris = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   rayon.setFromCamera(souris, camera);
-  const cible = new THREE.Vector3();
-  // là où le doigt vise : une boîte (si le rayon en traverse une), sinon le plan de la pyramide
+  viser(rayon);
+}
+function viser(r) {
   const posees = boites.filter(b => b.etat === 'pose' || b.etat === 'arrivee');
-  const vise3d = rayon.intersectObjects(posees.map(b => b.objet), true)[0];
-  if (vise3d) cible.copy(vise3d.point);
-  else if (!rayon.ray.intersectPlane(planPyramide, cible)) return;
-  // Aide discrète : après 3 balles ratées, la suivante va vers la boîte la plus proche
-  if (rates >= 3 && posees.length) cible.copy(plusProche(posees, cible).objet.position);
-  // la balle part du bas de l'écran, comme si c'était l'enfant qui la lançait
-  const depart = camera.localToWorld(new THREE.Vector3(0.12, -0.32, -0.45));
-  const m = balle();
+  const cible = new THREE.Vector3();
+  const touchee = r.intersectObjects(posees.map(b => b.objet), true)[0];
+  if (touchee) cible.copy(touchee.point);
+  else if (!r.ray.intersectPlane(new THREE.Plane(V(0, 0, 1), -ETAGERE.centre.z), cible)) return;
+  // aide discrète : après quelques balles ratées, la suivante va vers la boîte la plus proche
+  if (rates >= reglage.aide && posees.length) cible.copy(plusProche(posees, cible).objet.position);
+  const depart = camera.localToWorld(V(0.1, -0.3, -0.6));
+  const m = new THREE.Mesh(geoBalle, matBalle);
   m.position.copy(depart);
   scene.add(m);
-  const duree = Math.max(0.28, depart.distanceTo(cible) / 11);   // vite : environ 11 m/s
-  balles.push({ m, depart, cible, t: 0, duree, etat: 'vole', v: new THREE.Vector3() });
+  balles.push({ m, depart, cible, t: 0, duree: Math.max(0.25, depart.distanceTo(cible) / 11) });
   sons.lancer();
 }
 
@@ -233,62 +280,35 @@ function plusProche(liste, p) {
 function impact(balle) {
   const p = balle.m.position;
   const posees = boites.filter(b => b.etat === 'pose');
-  let touchees = posees.filter(b => b.objet.position.distanceTo(p) < b.B * 0.8);
+  let touchees = posees.filter(b => b.objet.position.distanceTo(p) < b.B * 0.75);
   if (!touchees.length) {
-    // toucher tolérant : une balle qui passe tout près compte quand même
+    // toucher tolérant : selon le niveau, une balle qui passe près compte quand même
     const proche = plusProche(posees, p);
-    if (proche && proche.objet.position.distanceTo(p) < proche.B * 1.7) touchees = [proche];
+    if (proche && proche.objet.position.distanceTo(p) < proche.B * reglage.portee) touchees = [proche];
   }
-  if (!touchees.length) { rates++; return false; }
+  if (!touchees.length) { rates++; return; }
   rates = 0;
   sons.choc();
-  for (const b of touchees) {
-    const cote = Math.sign(b.objet.position.x - p.x || Math.random() - 0.5);
-    faireTomber(b, new THREE.Vector3(cote * (0.7 + Math.random() * 0.9), 2.0 + Math.random() * 1.2, -2.4 - Math.random() * 1.2));
-  }
+  touchees.forEach(b => faireTomber(b));
   verifierAppuis();
-  return true;
-}
-
-function auSol(b) {
-  tombees++;
-  sons.plouf();
-  montrerMot(String(tombees));
-  if (b.type === 's') surprise(b);
-  if (tombees === boites.length) victoire();
-}
-
-const SURPRISES = ['img/teddy_bear.png', 'img/clown_face.png'].map(u => new THREE.TextureLoader().load(u, t => { t.colorSpace = THREE.SRGBColorSpace; }));
-const BRUITS = ['boing', 'pouet', 'coincoin'];
-function surprise(b) {
-  sons[BRUITS[Math.floor(Math.random() * BRUITS.length)]]();
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SURPRISES[Math.floor(Math.random() * SURPRISES.length)], transparent: true }));
-  const p0 = b.objet.position.clone();
-  scene.add(s);
-  animer(2600, (_, t) => {
-    const monte = Math.min(t / 0.35, 1);
-    const taille = 0.45 * (monte < 1 ? 0.2 + 1.0 * Math.sin(monte * Math.PI / 2) * 1.1 : 1);
-    s.scale.setScalar(taille);
-    s.position.set(p0.x, p0.y + 0.15 + 0.35 * Math.sin(monte * Math.PI / 2), p0.z + 0.2);
-    s.material.opacity = t > 0.85 ? (1 - t) / 0.15 : 1;
-  }, x => x).then(() => scene.remove(s));
-  dire('m2_surprise', { consigne: false });
 }
 
 async function victoire() {
   if (fini) return;
   fini = true;
   surInactivite(null);
-  await attendre(900);
+  await attendre(700);
   sons.fanfare();
   montrerMot('Bravo !');
-  lancerConfettis(new THREE.Vector3(0, 1.4, -2.0));
-  await dire(`m2_bravo_${boites.length}`, { consigne: false });
-  await attendre(1200);
-  niveau++;
+  lancerConfettis(ETAGERE.centre.clone().add(V(0, 0.6, 0.3)));
+  const n = boites.length;
+  await dire([3, 6, 10].includes(n) ? `m2_bravo_${n}` : 'commun_bravo', { consigne: false });
+  await attendre(900);
+  numero++;
   nouvellePyramide();
   dire('m2_nouvelle', { consigne: false });
   aideSiInactif();
+  if (ESSAI_AUTO) console.log('pyramide', numero, boites.length, 'boîtes');
 }
 
 function aideSiInactif() {
@@ -301,104 +321,60 @@ function aideSiInactif() {
   });
 }
 
-// ------------------------------------------------------------------ la physique (simple et rigolote)
-
-const GRAVITE = 7.5;
-const bb = new THREE.Box3();
-/** Une boîte qui tombe : gravité, rebond sur le fond et les côtés du stand, puis sur le comptoir (ou le sol). */
-function bougerBoite(b, dt) {
-  const o = b.objet;
-  b.v.y -= GRAVITE * dt;
-  o.position.addScaledVector(b.v, dt);
-  o.rotation.x += b.w.x * dt; o.rotation.y += b.w.y * dt; o.rotation.z += b.w.z * dt;
-  bb.setFromObject(o);
-  // le mur du fond et les côtés du stand renvoient les boîtes
-  if (bb.min.z < STAND.zFond) { o.position.z += STAND.zFond - bb.min.z; b.v.z = Math.abs(b.v.z) * 0.3; b.w.multiplyScalar(0.8); }
-  if (bb.max.x > STAND.x) { o.position.x -= bb.max.x - STAND.x; b.v.x = -Math.abs(b.v.x) * 0.5; }
-  if (bb.min.x < -STAND.x) { o.position.x += -STAND.x - bb.min.x; b.v.x = Math.abs(b.v.x) * 0.5; }
-  // elles retombent sur l'étagère, ou par terre devant
-  const surEtagere = o.position.z > ETAGERE.z1 && o.position.z < ETAGERE.z2 && o.position.y > ETAGERE.y - 0.05;
-  const surface = surEtagere ? ETAGERE.y : 0;
-  if (bb.min.y < surface && b.v.y < 0) {
-    o.position.y += surface - bb.min.y;
-    if (b.etat === 'tombe') { b.etat = 'sol'; auSol(b); }
-    b.v.y = -b.v.y * 0.35;
-    b.v.x *= 0.6; b.v.z *= 0.6;
-    b.w.multiplyScalar(0.55);
-    if (Math.abs(b.v.y) < 0.5) {
-      // elle se couche bien à plat (sur un côté ou debout), puis s'efface
-      b.etat = 'repos';
-      const plat = a => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
-      o.rotation.set(plat(o.rotation.x), o.rotation.y, plat(o.rotation.z));
-      bb.setFromObject(o);
-      o.position.y += surface - bb.min.y;
-    }
-  }
-  if (o.position.y < -1) b.etat = 'repos';
-}
-
 aChaqueImage.push(dt => {
   for (const b of boites) {
-    if (b.etat === 'arrivee') {
-      // la pyramide arrive d'en haut et se pose en rebondissant
-      b.v.y -= GRAVITE * dt;
-      b.objet.position.y += b.v.y * dt;
-      if (b.objet.position.y <= b.ty) {
-        b.objet.position.y = b.ty;
-        if (b.v.y < -1.2) b.v.y = -b.v.y * 0.3; else { b.v.y = 0; b.etat = 'pose'; }
-      }
-    } else if (b.etat === 'tombe' || b.etat === 'sol') {
-      bougerBoite(b, dt);
-    } else if (b.etat === 'repos') {
-      b.repos += dt;
-      if (b.repos > 1.4) b.objet.scale.setScalar(Math.max(0, 1 - (b.repos - 1.4) * 2.5));
+    if (b.etat !== 'arrivee') continue;
+    // la pyramide arrive d'en haut et se pose en rebondissant
+    b.v -= 7.5 * dt;
+    b.objet.position.y += b.v * dt;
+    if (b.objet.position.y <= b.ty) {
+      b.objet.position.y = b.ty;
+      if (b.v < -1.2) b.v = -b.v * 0.3; else { b.v = 0; b.etat = 'pose'; }
     }
   }
   for (const ba of balles) {
-    if (ba.etat === 'vole') {
-      ba.t = Math.min(1, ba.t + dt / ba.duree);
-      ba.m.position.lerpVectors(ba.depart, ba.cible, ba.t);
-      ba.m.position.y += Math.sin(Math.PI * ba.t) * 0.12 * ba.depart.distanceTo(ba.cible) / 4;
-      ba.m.rotation.x -= dt * 25;
-      if (ba.t >= 1) {
-        const touche = impact(ba);
-        ba.etat = 'retombe';
-        ba.v.set((Math.random() - 0.5) * 0.8, touche ? 1.2 : 0, touche ? 1.2 : -3);
-        ba.t = 0;
-      }
-    } else {
-      ba.v.y -= GRAVITE * dt;
-      ba.m.position.addScaledVector(ba.v, dt);
-      if (ba.m.position.z < STAND.zFond + 0.07) ba.v.z = Math.abs(ba.v.z) * 0.5;
-      const sol = ba.m.position.z > ETAGERE.z1 && ba.m.position.z < ETAGERE.z2 && ba.m.position.y > ETAGERE.y - 0.05 ? ETAGERE.y : 0;
-      if (ba.m.position.y < sol + 0.07 && ba.v.y < 0) { ba.v.y = -ba.v.y * 0.5; ba.m.position.y = sol + 0.07; }
-      ba.t += dt;
-      if (ba.t > 1.6) { ba.etat = 'finie'; scene.remove(ba.m); }
-    }
+    ba.t = Math.min(1, ba.t + dt / ba.duree);
+    ba.m.position.lerpVectors(ba.depart, ba.cible, ba.t);
+    ba.m.position.y += Math.sin(Math.PI * ba.t) * 0.08 * ba.depart.distanceTo(ba.cible) / 4;
+    ba.m.rotation.x -= dt * 25;
+    if (ba.t >= 1) { impact(ba); scene.remove(ba.m); ba.finie = true; }
   }
-  balles = balles.filter(b => b.etat !== 'finie');
+  balles = balles.filter(b => !b.finie);
 });
+
+// pour les essais (chamboule.html#auto=facile) : le jeu lance tout seul vers une boîte
+function essaiAuto() {
+  setInterval(() => {
+    if (fini) return;
+    const posees = boites.filter(b => b.etat === 'pose');
+    if (!posees.length) return;
+    const b = posees[Math.floor(Math.random() * posees.length)];
+    rayon.set(camera.position.clone(), b.objet.position.clone().sub(camera.position).normalize());
+    viser(rayon);
+  }, 500);
+}
 
 // ------------------------------------------------------------------ démarrage
 
 async function demarrer() {
-  await document.fonts.load('700 84px Bulle').catch(() => {});   // pour le nom peint sur le stand
-  construireStand();
-  vise.copy(PLANS_INTRO.cible);
-  camera.position.copy(PLANS_INTRO.pos);
+  eclairer();
   document.getElementById('chargement').remove();
   boucle();
-  await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));
+  if (!ESSAI_AUTO) await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));
   document.getElementById('demarrer').remove();
   debloquer();
   jouerMusique('chamboule');
-  await allerPlan(PLAN, 1800);
+  const cle = await choisirNiveau();
+  reglage = NIVEAUX[cle];
+  montrerMot(reglage.mot);
+  await dire(`m2_${cle}`);
+  numero = reglage.debut;
   nouvellePyramide();
   rendu.domElement.addEventListener('pointerdown', lancer);
   dire('m2_consigne');
   aideSiInactif();
+  if (ESSAI_AUTO) essaiAuto();
 }
-const PLANS_INTRO = { pos: new THREE.Vector3(0, 2.0, 3.6), cible: new THREE.Vector3(0, 1.3, -2.5) };
 
 demarrer().catch(e => {
   console.error(e);
