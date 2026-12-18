@@ -1,6 +1,6 @@
 // Fichier généré par outils/maj-sw.py — ne pas modifier à la main.
 // Garde tout le jeu sur la tablette pour qu'il marche sans Internet.
-const VERSION = 'petits-ateliers-e6d3074c4e';
+const VERSION = 'petits-ateliers-649ce815e1';
 const FICHIERS = [
  "./",
  "CREDITS.md",
@@ -216,6 +216,9 @@ const FICHIERS = [
  "essai3d/textures/wood_table_001_diff.jpg",
  "essai3d/textures/wood_table_001_nor.jpg",
  "essai3d/textures/wood_table_001_rough.jpg",
+ "fonds/atelier.jpg",
+ "fonds/chamboule.jpg",
+ "fonds/village.jpg",
  "icones/icone-192.png",
  "icones/icone-512.png",
  "img/automobile.png",

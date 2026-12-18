@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Les véhicules</title>
   <link rel="stylesheet" href="essai3d/style3d.css">
+  <style>
+    /* le décor peint, derrière la 3D */
+    #fond { position: fixed; inset: 0; background-repeat: no-repeat; background-color: #8fd16a; z-index: 0; }
+    canvas { position: relative; z-index: 1; }
+  </style>
   <script type="importmap">
     { "imports": { "three": "./essai3d/lib/three.module.min.js", "three/addons/": "./essai3d/lib/addons/" } }
   </script>
 </head>
-<body>
+<body data-fond="2d">
+  <div id="fond"></div>
   <div id="demarrer"><img src="img/icone-lecture.png" alt="Jouer"></div>
   <div id="chargement">Chargement…</div>
   <button id="retour" class="bouton3d" aria-label="Retour au jeu"><img src="img/icone-maison.png" alt=""></button>

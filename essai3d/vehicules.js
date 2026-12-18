@@ -2,7 +2,7 @@
 // Choisir un véhicule → la sécurité (ceinture, casque, gants) → la mission : le lieu à visiter brille,
 // L'enfant le touche, le véhicule y roule tout seul (feu rouge, passage piéton), puis on joue sur place.
 import {
-  THREE, surInactivite, rendu, scene, camera, vise, attendre, animer, allerPlan, montrerMot, matiere,
+  THREE, surInactivite, rendu, scene, camera, vise, attendre, animer, montrerMot, matiere,
   lancerConfettis, aChaqueImage, boucle, eclairageHDRI, charger, etiquette, briller, voler, attendreToucher,
   chargerHeros, creerHeros, preparerModele, ESSAI_AUTO,
   LEGER, OMBRE,
@@ -44,77 +44,119 @@ function centreLocal(o) {
 }
 /** Un petit bond (pour dire « touche-moi » ou « merci »). */
 function sauter(o, h = 0.12) {
+  if (o.userData.anneau) lancerConfettis(o.position.clone().add(V(0, 0.5, 0)));   // un endroit peint : des confettis
   const y0 = o.position.y;
   return animer(500, (_, t) => { o.position.y = y0 + Math.sin(t * Math.PI) * h; }, x => x);
 }
 
-// ------------------------------------------------------------------ la ville : sol, route, lieux
+// ------------------------------------------------------------------ la carte : l'image du village (2D) et le sol 3D qui lui correspond
 
-// La boucle de route : un rectangle aux coins arrondis
-const BOUCLE = (() => {
-  const A = 4.2, B = 2.6, R = 1.4, pts = [];
-  const coins = [[A - R, -B + R, -Math.PI / 2], [A - R, B - R, 0], [-A + R, B - R, Math.PI / 2], [-A + R, -B + R, Math.PI]];
-  const segment = (p, q, n) => { for (let i = 0; i < n; i++) pts.push(p.clone().lerp(q, i / n)); };
-  // on part du haut, au milieu, et on tourne dans le sens des aiguilles d'une montre (vu du dessus)
-  segment(V(0, 0, -B), V(A - R, 0, -B), 30);
-  coins.forEach(([cx, cz, a0], k) => {
-    for (let i = 0; i < 24; i++) { const a = a0 + (i / 24) * Math.PI / 2; pts.push(V(cx + Math.cos(a) * R, 0, cz + Math.sin(a) * R)); }
-    const fins = [[V(A, 0, -B + R), V(A, 0, B - R), 40], [V(A - R, 0, B), V(-A + R, 0, B), 60], [V(-A, 0, B - R), V(-A, 0, -B + R), 40], [V(-A + R, 0, -B), V(0, 0, -B), 30]];
-    segment(...fins[k]);
+// Le décor est une image peinte (fonds/village.jpg). La caméra 3D est réglée une fois pour toutes ;
+// chaque point de l'image correspond à un point du sol 3D (y = 0) : les véhicules roulent sur les routes peintes.
+const IMG = { l: 1672, h: 941, url: 'fonds/village.jpg' };
+const FOV = 22;
+const camBase = new THREE.PerspectiveCamera(FOV, IMG.l / IMG.h, 0.05, 400);
+let POS_CAM = V(0, 9, 7);
+function placerCamBase() { camBase.position.copy(POS_CAM); camBase.lookAt(0, 0, 0); camBase.updateMatrixWorld(true); camBase.updateProjectionMatrix(); }
+placerCamBase();
+const rayonSol = new THREE.Raycaster(), planSol = new THREE.Plane(V(0, 1, 0), 0);
+/** Le point du sol 3D sous un pixel de l'image. */
+function sol(px, py) {
+  rayonSol.setFromCamera(new THREE.Vector2(px / IMG.l * 2 - 1, -(py / IMG.h * 2 - 1)), camBase);
+  const p = new THREE.Vector3();
+  rayonSol.ray.intersectPlane(planSol, p);
+  return p;
+}
+/** Le pixel de l'image où se trouve un point 3D. */
+function versImage(p) {
+  const q = p.clone().project(camBase);
+  return { x: (q.x + 1) / 2 * IMG.l, y: (1 - q.y) / 2 * IMG.h };
+}
+// l'échelle : un véhicule (~1,3 m dans le monde 3D) mesure environ 90 pixels sur l'image, en bas de la boucle
+{
+  const d = sol(800, 568).distanceTo(sol(890, 568));
+  POS_CAM = POS_CAM.multiplyScalar(1.3 / d);
+  placerCamBase();
+}
+
+// --- ce qu'on voit : un rectangle de l'image (zoom), en remplissant l'écran ; la 3D suit exactement ---
+const fond = document.getElementById('fond');
+fond.style.backgroundImage = `url(${IMG.url})`;
+let vue = { x: 0, y: 0, w: IMG.l, h: IMG.h }, flou = 0;
+function appliquerVue() {
+  const W = innerWidth, Hh = innerHeight;
+  const s = Math.max(W / vue.w, Hh / vue.h);
+  const pleineL = IMG.l * s, pleineH = IMG.h * s;
+  let x = (vue.x + vue.w / 2) * s - W / 2, y = (vue.y + vue.h / 2) * s - Hh / 2;
+  x = Math.max(0, Math.min(pleineL - W, x)); y = Math.max(0, Math.min(pleineH - Hh, y));
+  camera.fov = FOV; camera.aspect = IMG.l / IMG.h;
+  camera.setViewOffset(pleineL, pleineH, x, y, W, Hh);
+  camera.updateProjectionMatrix();
+  fond.style.backgroundSize = `${pleineL}px ${pleineH}px`;
+  fond.style.backgroundPosition = `${-x}px ${-y}px`;
+  fond.style.filter = flou > 0.05 ? `blur(${flou}px)` : '';
+}
+addEventListener('resize', appliquerVue);
+// la caméra reste exactement à sa place (pas de « respiration ») : sinon la 3D glisserait sur l'image
+aChaqueImage.push(() => { camera.position.copy(POS_CAM); vise.set(0, 0, 0); });
+/** Va doucement vers un rectangle de l'image ; flou : le fond devient flou (gros plan). */
+function allerPlan(cible, duree = 1200, { flou: f = 0 } = {}) {
+  const v0 = { ...vue }, f0 = flou;
+  return animer(duree, t => {
+    for (const k of ['x', 'y', 'w', 'h']) vue[k] = v0[k] + (cible[k] - v0[k]) * t;
+    flou = f0 + (f - f0) * t;
+    appliquerVue();
   });
-  return pts;
-})();
+}
+/** Un rectangle de l'image (16/9), centré sur un point 3D. */
+function rectAutour(p, largeur = 620) {
+  const c = versImage(p);
+  return { x: c.x - largeur / 2, y: c.y - largeur * 9 / 32, w: largeur, h: largeur * 9 / 16 };
+}
 
-// Les lieux : où le véhicule se gare (bout de la petite route), l'image et le mot du repère
+// La boucle de route, relevée sur l'image (centre de la route), puis lissée
+const BOUCLE_IMG = [[700, 302], [850, 303], [1000, 305], [1100, 312], [1160, 335], [1195, 370], [1212, 420], [1212, 470], [1195, 515], [1150, 545],
+  [1080, 562], [950, 568], [800, 568], [650, 566], [540, 555], [480, 530], [445, 490], [432, 445], [440, 400], [465, 360], [505, 330], [570, 310]];
+const BOUCLE = new THREE.CatmullRomCurve3(BOUCLE_IMG.map(([x, y]) => sol(x, y)), true, 'centripetal').getSpacedPoints(240).slice(0, 240);
+
+// Les lieux : la petite route (du bord de la boucle jusqu'au lieu), l'image et le mot du repère
 const LIEUX = {
-  champs: { bout: V(-6.8, 0, -4.0), icone: 'img/sheaf_of_rice.png', mot: 'Champs' },
-  ferme: { bout: V(-3.0, 0, -5.3), icone: 'img/cow.png', mot: 'Ferme' },
-  carriere: { bout: V(1.0, 0, -5.3), icone: 'img/rock.png', mot: 'Carrière' },
-  garage: { bout: V(4.6, 0, -5.2), icone: 'img/mechanic.png', mot: 'Garage' },
-  montagne: { bout: V(7.0, 0, -3.6), icone: 'img/evergreen_tree.png', mot: 'Montagne' },
-  ville: { bout: V(-6.9, 0, 3.6), icone: 'img/bus_stop.png', mot: 'Ville' },
-  ecole: { bout: V(-3.2, 0, 5.2), icone: 'img/school.png', mot: 'École' },
-  station: { bout: V(0.2, 0, 5.2), icone: 'img/fuel_pump.png', mot: 'Station' },
-  magasin: { bout: V(3.6, 0, 5.2), icone: 'img/convenience_store.png', mot: 'Magasin' },
-  chantier: { bout: V(7.0, 0, 3.6), icone: 'img/brick.png', mot: 'Chantier' },
+  champs: { chemin: [[565, 308], [520, 285], [480, 255]], icone: 'img/sheaf_of_rice.png', mot: 'Champs' },
+  ferme: { chemin: [[565, 308], [520, 285], [470, 250], [425, 222], [395, 208]], icone: 'img/cow.png', mot: 'Ferme' },
+  carriere: { chemin: [[880, 304], [882, 260], [880, 215]], icone: 'img/rock.png', mot: 'Carrière' },
+  garage: { chemin: [[730, 568], [732, 620], [712, 690], [660, 742], [600, 765]], icone: 'img/mechanic.png', mot: 'Garage' },
+  montagne: { chemin: [[1100, 312], [1150, 290], [1220, 258], [1290, 232], [1340, 215]], icone: 'img/evergreen_tree.png', mot: 'Montagne' },
+  ville: { chemin: [[1190, 555], [1240, 595], [1300, 625], [1355, 640]], icone: 'img/bus_stop.png', mot: 'Ville' },
+  ecole: { chemin: [[1040, 568], [1040, 612]], icone: 'img/school.png', mot: 'École' },
+  station: { chemin: [[432, 440], [380, 432], [320, 430], [285, 428]], icone: 'img/fuel_pump.png', mot: 'Station' },
+  magasin: { chemin: [[455, 525], [400, 560], [330, 585], [285, 598]], icone: 'img/convenience_store.png', mot: 'Magasin' },
+  chantier: { chemin: [[1212, 420], [1260, 413], [1325, 412]], icone: 'img/brick.png', mot: 'Chantier' },
 };
 for (const l of Object.values(LIEUX)) {
-  // la jonction : le point de la boucle le plus proche ; « dehors » : la direction qui s'éloigne de la route
+  l.points = l.chemin.map(([x, y]) => sol(x, y));
+  l.bout = l.points[l.points.length - 1].clone();
   let best = 0;
-  BOUCLE.forEach((p, i) => { if (p.distanceTo(l.bout) < BOUCLE[best].distanceTo(l.bout)) best = i; });
+  BOUCLE.forEach((p, i) => { if (p.distanceTo(l.points[0]) < BOUCLE[best].distanceTo(l.points[0])) best = i; });
   l.jonction = best;
-  l.dehors = l.bout.clone().sub(BOUCLE[best]).normalize();
-  l.cote = V(-l.dehors.z, 0, l.dehors.x);           // perpendiculaire (vers la droite quand on regarde dehors)
-  l.centre = l.bout.clone().addScaledVector(l.dehors, 1.5);   // le centre du décor du lieu
+  l.dehors = l.bout.clone().sub(l.points[l.points.length - 2]).setY(0).normalize();   // la direction qui s'éloigne de la route
+  l.cote = V(-l.dehors.z, 0, l.dehors.x);
+  l.centre = l.bout.clone().addScaledVector(l.dehors, 1.5);
 }
-const DEPART = BOUCLE.reduce((b, p, i) => (Math.abs(p.x) + Math.abs(p.z - 2.6) < Math.abs(BOUCLE[b].x) + Math.abs(BOUCLE[b].z - 2.6) ? i : b), 0);
+const DEPART = BOUCLE.reduce((b, p, i) => (p.distanceTo(sol(830, 568)) < BOUCLE[b].distanceTo(sol(830, 568)) ? i : b), 0);
 
-/** Un ruban (route) qui suit une suite de points, posé juste au-dessus du sol. */
-function ruban(points, largeur, m, ferme = false, y = 0.01) {
-  const pos = [], idx = [];
-  const n = points.length;
-  points.forEach((p, i) => {
-    const a = points[ferme ? (i - 1 + n) % n : Math.max(0, i - 1)], b = points[ferme ? (i + 1) % n : Math.min(n - 1, i + 1)];
-    const d = b.clone().sub(a).normalize();
-    const perp = V(-d.z, 0, d.x).multiplyScalar(largeur / 2);
-    pos.push(p.x + perp.x, y, p.z + perp.z, p.x - perp.x, y, p.z - perp.z);
-  });
-  const segs = ferme ? n : n - 1;
-  for (let i = 0; i < segs; i++) {
-    const j = (i + 1) % n;
-    idx.push(2 * i, 2 * j, 2 * i + 1, 2 * i + 1, 2 * j, 2 * j + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  const o = new THREE.Mesh(g, m);
-  o.receiveShadow = true;
-  scene.add(o);
+/** Une ombre douce sous un objet (une tache sombre, bien moins coûteuse que de vraies ombres). */
+const texOmbre = toile(128, 128, (c, l, h) => {
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.6, 'rgba(0,0,0,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, l, h);
+});
+const matOmbre = new THREE.MeshBasicMaterial({ map: texOmbre, transparent: true, depthWrite: false });
+function ombre(parent, lx, lz = lx) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(lx, lz), matOmbre);
+  o.rotation.x = -Math.PI / 2; o.position.y = 0.01; o.renderOrder = -1;
+  parent.add(o);
   return o;
 }
-
-// --- petits décors ---
 
 function toitPrisme(l, h, p, m) {
   const forme = new THREE.Shape([new THREE.Vector2(-l / 2, 0), new THREE.Vector2(l / 2, 0), new THREE.Vector2(0, h)]);
@@ -196,84 +238,42 @@ function tasDe(couleur, r = 0.35) {
   return o.parent;
 }
 
-/** Le décor de chaque lieu (construit une fois). Renvoie des repères utiles aux missions. */
-const DECORS = {};
-function poser(o, lieu, avant, cote, rotY = 0) {
-  const l = LIEUX[lieu];
-  o.position.copy(l.centre).addScaledVector(l.dehors, avant).addScaledVector(l.cote, cote);
-  o.rotation.y = Math.atan2(-l.dehors.x, -l.dehors.z) + rotY;   // de face, tourné vers la route
-  scene.add(o);
-  return o;
+/** Un endroit peint sur l'image qu'on peut toucher : un anneau lumineux apparaît quand il faut le toucher. */
+function cible2D(px, py, r = 0.5) {
+  const g = new THREE.Group();
+  const anneau = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 10, 40), new THREE.MeshStandardMaterial({ color: '#ffe14d', emissive: '#ffd21f', emissiveIntensity: 1 }));
+  anneau.rotation.x = Math.PI / 2; anneau.position.y = 0.05; anneau.visible = false;
+  g.add(anneau);
+  g.userData.anneau = anneau;
+  g.position.copy(sol(px, py));
+  scene.add(g);
+  return g;
 }
-function construireLieux() {
-  // la ville : deux maisons et l'arrêt de bus
-  DECORS.ville = {
-    maisons: [poser(maison('#ff9b7a', '#c43b45'), 'ville', 0.3, -0.7), poser(maison('#ffd166', '#3f7fd6'), 'ville', 0.4, 0.5)],
-  };
-  const arret = new THREE.Group();
-  maille(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 10), mate('#4a4e59'), [0, 0.4, 0], arret);
-  maille(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 24), laque('#2f7de1'), [0, 0.8, 0], arret).rotation.x = Math.PI / 2;
-  maille(new THREE.BoxGeometry(0.5, 0.05, 0.15), laque('#ffd23f'), [0.3, 0.2, 0], arret);
-  DECORS.ville.arret = poser(arret, 'ville', -0.6, 1.0);
-  // l'école
-  const ecole = new THREE.Group();
-  maille(new THREE.BoxGeometry(1.5, 0.8, 0.8), laque('#ffe08a'), [0, 0.4, 0], ecole);
-  const t = toitPrisme(1.65, 0.4, 0.95, laque('#e2474f')); t.position.y = 0.8; ecole.add(t);
-  maille(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 24), laque('#ffffff'), [0, 0.95, 0.42], ecole).rotation.x = Math.PI / 2;
-  maille(new THREE.BoxGeometry(0.3, 0.45, 0.03), laque('#3f7fd6'), [0, 0.22, 0.41], ecole);
-  [-0.5, 0.5].forEach(x => maille(new THREE.BoxGeometry(0.25, 0.2, 0.03), VITRE, [x, 0.5, 0.41], ecole));
-  DECORS.ecole = { batiment: poser(ecole, 'ecole', 0.4, 0) };
-  // la station-service : la pompe et son toit
-  const pompe = new THREE.Group();
-  maille(new THREE.BoxGeometry(0.3, 0.6, 0.22), laque('#ff4d5e'), [0, 0.3, 0], pompe);
-  maille(new THREE.BoxGeometry(0.2, 0.14, 0.02), laque('#e8f6ff'), [0, 0.45, 0.12], pompe);
-  maille(new THREE.TorusGeometry(0.1, 0.02, 8, 20, Math.PI), mate('#2b2e36'), [0.17, 0.3, 0], pompe).rotation.z = -Math.PI / 2;
-  DECORS.station = { pompe: poser(pompe, 'station', -0.3, 0.8) };
-  const auvent = new THREE.Group();
-  maille(new THREE.BoxGeometry(1.6, 0.08, 1.0), laque('#ffffff'), [0, 1.1, 0], auvent);
-  [-0.7, 0.7].forEach(x => maille(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 12), laque('#ff4d5e'), [x, 0.55, 0], auvent));
-  poser(auvent, 'station', -0.3, 0.4);
-  // le magasin, avec son store rayé
-  const mag = maison('#a8e6a1', '#2fa84f', { l: 1.3, h: 0.8, p: 0.8 });
-  const store = toile(256, 64, (c, l, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#ff4d5e'; c.fillRect(i * l / 8, 0, l / 8, h); } });
-  maille(new THREE.BoxGeometry(1.2, 0.04, 0.3), new THREE.MeshStandardMaterial({ map: store }), [0, 0.62, 0.52], mag).rotation.x = 0.4;
-  DECORS.magasin = { batiment: poser(mag, 'magasin', 0.4, 0) };
-  // le chantier : barrière, plots, et la maison qui monte (étage par étage)
-  const plot = () => { const g = new THREE.Group(); maille(new THREE.ConeGeometry(0.08, 0.25, 16), laque('#ff7a1a'), [0, 0.125, 0], g); maille(new THREE.CylinderGeometry(0.05, 0.06, 0.04, 16), laque('#ffffff'), [0, 0.13, 0], g); return g; };
-  [-0.9, -0.6, 0.9].forEach(c => poser(plot(), 'chantier', -0.6, c));
-  const dalle = maille(new THREE.BoxGeometry(1.0, 0.06, 0.8), mate('#c9ccd3'), [0, 0, 0], new THREE.Group());
-  dalle.position.y = 0.03;
-  DECORS.chantier = { maison: poser(dalle.parent, 'chantier', 0.5, 0.3) };
-  // la carrière : une falaise grise et des rochers
-  const falaise = new THREE.Group();
-  // de gros rochers taillés, empilés
-  [[0, 0.35, 0.55], [-0.6, 0.3, 0.45], [0.6, 0.28, 0.42], [-0.3, 0.75, 0.4], [0.3, 0.72, 0.38], [0, 1.05, 0.3]].forEach(([x, y, r], i) => {
-    const o = maille(new THREE.DodecahedronGeometry(r, 0), laque(i % 2 ? '#a3a8b5' : '#b8bcc8', { roughness: 0.8, flatShading: true }), [x, y, -0.1 * (i % 3)], falaise);
-    o.rotation.set(i, i * 2, 0);
-  });
-  poser(falaise, 'carriere', 0.9, 0);
-  // le garage : grande porte ouverte, et le mécanicien
-  const gar = maison('#c9d6ea', '#4a4e59', { l: 1.2, h: 0.8, p: 0.8 });
-  maille(new THREE.BoxGeometry(0.6, 0.5, 0.03), mate('#2b2e36'), [0, 0.25, 0.41], gar);
-  DECORS.garage = { batiment: poser(gar, 'garage', 0.5, 0) };
-  // la montagne : de grands sommets enneigés, des sapins, un oiseau
-  const mont = new THREE.Group();
-  [[0, 2.2, 1.6], [-1.3, 1.6, 1.2], [1.2, 1.4, 1.0]].forEach(([x, h, r]) => {
-    maille(new THREE.ConeGeometry(r, h, 6), laque('#8b93a8', { flatShading: true }), [x, h / 2, 0], mont);
-    maille(new THREE.ConeGeometry(r * 0.38, h * 0.38, 6), laque('#ffffff', { flatShading: true }), [x, h * 0.81, 0], mont);
-  });
-  poser(mont, 'montagne', 1.4, 0);
-  DECORS.montagne = { sapin: poser(sapin(1.0), 'montagne', -0.1, 0.9) };
-  poser(sapin(0.7), 'montagne', 0.1, -0.9);
-  // la ferme : la grange rouge, la barrière, les vaches
-  const grange = maison('#e2474f', '#ffffff', { l: 1.1, h: 0.9, p: 0.9 });
-  poser(grange, 'ferme', 0.8, -0.4);
-  DECORS.ferme = { vaches: [poser(vache(), 'ferme', -0.1, 0.6, 0.6), poser(vache(), 'ferme', 0.25, 1.1, -0.4)] };
-  // les champs : des rangées vertes (et le soleil, haut dans le ciel)
-  const champ = new THREE.Group();
-  for (let i = 0; i < 6; i++) maille(new THREE.BoxGeometry(1.8, 0.08, 0.12), laque('#5cb83c'), [0, 0.04, -0.5 + i * 0.22], champ);
-  poser(champ, 'champs', 0.6, 0);
-  const soleil = new THREE.Group();
+
+/** Ce qui vit sur la carte : des choses peintes à toucher, et quelques objets 3D (vaches, soleil, maison du chantier). */
+const DECORS = {};
+function construireCarte() {
+  eclairageHDRI('essai3d/textures/artist_workshop_1k.hdr', 0.8);
+  scene.background = null;
+  rendu.shadowMap.enabled = false;              // pas de vraies ombres : des taches douces sous les objets
+  const soleil = new THREE.DirectionalLight('#fff1d6', 2.6);
+  soleil.position.set(-6, 12, 7);
+  scene.add(soleil);
+  scene.add(new THREE.HemisphereLight('#eaf6ff', '#6a8a4a', 1.1));
+  appliquerVue();
+  DECORS.ville = { maisons: [cible2D(1395, 520, 0.6)] };
+  DECORS.ecole = { batiment: cible2D(1010, 700, 0.7) };
+  DECORS.station = { pompe: cible2D(230, 385, 0.4) };
+  DECORS.magasin = { batiment: cible2D(150, 560, 0.6) };
+  DECORS.garage = { batiment: cible2D(470, 720, 0.6) };
+  DECORS.montagne = { sapin: cible2D(1235, 140, 0.4) };
+  DECORS.ferme = { vaches: [[320, 255, 0.6], [262, 268, -0.4]].map(([x, y, r]) => { const v = vache(); v.position.copy(sol(x, y)); v.rotation.y = r; ombre(v, 0.7, 0.4); scene.add(v); return v; }) };
+  const dalle = new THREE.Group();
+  maille(new THREE.BoxGeometry(1.0, 0.06, 0.8), mate('#c9ccd3'), [0, 0.03, 0], dalle);
+  dalle.position.copy(sol(1420, 385)); scene.add(dalle);
+  DECORS.chantier = { maison: dalle };
+  // le soleil souriant, qui flotte au-dessus des champs
+  const s = new THREE.Group();
   const visage = toile(256, 256, (c, l) => {
     c.fillStyle = '#ffd23f'; c.fillRect(0, 0, l, l);
     c.fillStyle = '#5a3a1a';
@@ -282,57 +282,15 @@ function construireLieux() {
     c.beginPath(); c.arc(128, 140, 50, 0.2, Math.PI - 0.2); c.stroke();
     c.fillStyle = '#ff9aa8'; [[60, 150], [196, 150]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 18, 0, 7); c.fill(); });
   });
-  const disque = maille(new THREE.CircleGeometry(0.45, 48), new THREE.MeshBasicMaterial({ map: visage }), [0, 0, 0.02], soleil);
-  disque.castShadow = false;
+  maille(new THREE.CircleGeometry(0.45, 48), new THREE.MeshBasicMaterial({ map: visage }), [0, 0, 0.02], s);
   for (let i = 0; i < 12; i++) {
-    const r = maille(new THREE.ConeGeometry(0.07, 0.25, 12), new THREE.MeshBasicMaterial({ color: '#ffb81f' }), [Math.cos(i / 12 * 6.283) * 0.6, Math.sin(i / 12 * 6.283) * 0.6, 0], soleil);
-    r.rotation.z = i / 12 * 6.283 - Math.PI / 2; r.castShadow = false;
+    const r = maille(new THREE.ConeGeometry(0.07, 0.25, 12), new THREE.MeshBasicMaterial({ color: '#ffb81f' }), [Math.cos(i / 12 * 6.283) * 0.6, Math.sin(i / 12 * 6.283) * 0.6, 0], s);
+    r.rotation.z = i / 12 * 6.283 - Math.PI / 2;
   }
-  const s = poser(soleil, 'champs', 1.6, 0.8);
-  s.position.y = 2.6;
+  s.position.copy(sol(600, 175)).add(V(0, 1.6, 0));
+  s.lookAt(POS_CAM);
+  scene.add(s);
   DECORS.champs = { soleil: s };
-}
-
-function construireVille() {
-  eclairageHDRI('essai3d/textures/artist_workshop_1k.hdr', 0.8);
-  scene.background = new THREE.Color('#bfe6ff');
-  scene.fog = new THREE.Fog('#bfe6ff', 22, 45);
-  const soleil = new THREE.DirectionalLight('#fff1d6', 3.2);
-  soleil.position.set(-6, 12, 7);
-  soleil.castShadow = true;
-  soleil.shadow.mapSize.set(OMBRE, OMBRE);
-  Object.assign(soleil.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 });
-  soleil.shadow.bias = -0.0006;
-  soleil.shadow.radius = 3;
-  scene.add(soleil);
-  scene.add(new THREE.HemisphereLight('#eaf6ff', '#6a8a4a', 0.9));
-
-  // l'herbe : un grand tapis vert, légèrement tacheté
-  const herbe = toile(512, 512, (c, l, h) => {
-    c.fillStyle = '#8fd16a'; c.fillRect(0, 0, l, h);
-    for (let i = 0; i < 900; i++) { c.fillStyle = Math.random() < 0.5 ? '#84c95f' : '#9bd977'; c.fillRect(Math.random() * l, Math.random() * h, 6, 6); }
-  });
-  herbe.wrapS = herbe.wrapT = THREE.RepeatWrapping; herbe.repeat.set(10, 10);
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: herbe, roughness: 0.95 }));
-  sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
-
-  // la route : la boucle, ses tirets blancs, et une petite route vers chaque lieu
-  const bitume = new THREE.MeshStandardMaterial({ color: '#5b5f6b', roughness: 0.85 });
-  ruban(BOUCLE, 1.1, bitume, true);
-  const blanc = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  for (let i = 0; i < BOUCLE.length; i += 8) {
-    const a = BOUCLE[i], b = BOUCLE[(i + 3) % BOUCLE.length];
-    ruban([a, b], 0.07, blanc, false, 0.02);
-  }
-  for (const l of Object.values(LIEUX)) {
-    ruban([BOUCLE[l.jonction], l.bout], 0.9, bitume, false, 0.008);
-    const rond = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), bitume);
-    rond.rotation.x = -Math.PI / 2; rond.position.copy(l.bout).setY(0.009); rond.receiveShadow = true; scene.add(rond);
-  }
-  // des arbres un peu partout (hors des routes)
-  [[-9, 0], [9, 0.5], [-8.5, -6], [8.6, 6.2], [-1.4, -7.5], [5.8, -7], [-5.2, 7], [1.8, 7.2], [-9.5, 4.5], [9.6, -5]]
-    .forEach(([x, z], i) => { const a = (i % 3 ? arbre : sapin)(0.7 + (i % 4) * 0.12); a.position.set(x, 0, z); scene.add(a); });
-  construireLieux();
 }
 
 // ------------------------------------------------------------------ les véhicules
@@ -389,32 +347,15 @@ function preparerVehicule(id, gltf) {
 /** Fait tourner les roues d'une distance d. */
 function rouler(veh, d) { veh.art.roues?.forEach(r => { r.rotation.x += d / (r.userData.rayon || 0.15); }); }
 
-// ------------------------------------------------------------------ la caméra : plans fixes, ou elle suit le véhicule
+// ------------------------------------------------------------------ les vues
 
-const VUE_VILLE = { pos: V(0, 15.5, 9.0), cible: V(0, 0, 0.3) };
-const VUE_CHOIX = { pos: V(0, 3.1, 5.4), cible: V(0, 0.25, 0.25) };
-let suivi = null;            // le véhicule suivi par la caméra (ou null)
-let dirCam = null;
-const tmpPos = new THREE.Vector3(), tmpVise = new THREE.Vector3();
-aChaqueImage.push(dt => {
-  if (!suivi) { dirCam = null; return; }
-  // la caméra suit derrière le véhicule ; sa direction change lentement, pour ne pas sauter dans les virages
-  const avant = V(0, 0, 1).applyQuaternion(suivi.v.quaternion).setY(0).normalize();
-  if (!dirCam) dirCam = avant.clone();
-  dirCam.lerp(avant, 1 - Math.exp(-2 * dt)).normalize();
-  tmpPos.copy(suivi.v.position).addScaledVector(dirCam, -2.6).add(V(0, 1.8, 0));
-  tmpVise.copy(suivi.v.position).addScaledVector(dirCam, 1.6).add(V(0, 0.15, 0));
-  const k = 1 - Math.exp(-5 * dt);
-  camera.position.lerp(tmpPos, k);
-  vise.lerp(tmpVise, k);
-});
-/** Plan sur un lieu : de côté, on voit le véhicule garé et le décor. */
-function planLieu(lieu, { haut = 0 } = {}) {
+const VUE_VILLE = { x: 0, y: 0, w: IMG.l, h: IMG.h };
+const VUE_CHOIX = { x: 470, y: 250, w: 760, h: 428 };     // le parc au milieu de la boucle
+let suivi = null;            // (la caméra ne suit plus le véhicule : on voit tout le village)
+/** Plan sur un lieu : le véhicule garé et le décor, en plus grand. */
+function planLieu(lieu) {
   const l = LIEUX[lieu];
-  return {
-    pos: l.bout.clone().addScaledVector(l.cote, 3.0).addScaledVector(l.dehors, -0.6).add(V(0, 1.9 + haut * 0.4, 0)),
-    cible: l.bout.clone().addScaledVector(l.dehors, 0.9).add(V(0, 0.3 + haut, 0)),
-  };
+  return rectAutour(l.bout.clone().addScaledVector(l.dehors, 0.6), 640);
 }
 
 // ------------------------------------------------------------------ toucher (avec la consigne, la lueur et l'aide)
@@ -422,10 +363,10 @@ function planLieu(lieu, { haut = 0 } = {}) {
 /** Attend que l'enfant touche l'un des objets (qui brillent) ; renvoie l'objet touché. */
 async function toucher(objets, consigne) {
   if (ESSAI_AUTO) console.log('toucher', consigne);
-  objets.forEach(o => briller(o, true));
+  objets.forEach(o => { if (o.userData.anneau) o.userData.anneau.visible = true; briller(o, true); });
   if (consigne) sansAttendre(dire(consigne));
   const r = await attendreToucher(objets.map(objet => ({ objet, decalage: centreLocal(objet) })), { aide: () => objets.forEach(o => sauter(o)) });
-  objets.forEach(o => briller(o, false));
+  objets.forEach(o => { briller(o, false); if (o.userData.anneau) o.userData.anneau.visible = false; });
   sons.tap();
   return r.objet;
 }
@@ -447,13 +388,15 @@ async function tous(objets, consigne, surChaque) {
 function cheminVers(depuis, lieu) {
   const pts = [];
   let i0;
-  if (typeof depuis === 'string') { pts.push(LIEUX[depuis].bout.clone()); i0 = LIEUX[depuis].jonction; } else i0 = depuis;
+  if (typeof depuis === 'string') { pts.push(...LIEUX[depuis].points.map(p => p.clone()).reverse()); i0 = LIEUX[depuis].jonction; } else i0 = depuis;
   const i1 = LIEUX[lieu].jonction, n = BOUCLE.length;
   const avant = (i1 - i0 + n) % n, arriere = (i0 - i1 + n) % n;
   const pas = avant <= arriere ? 1 : -1;
   for (let k = 0, i = i0; k <= Math.min(avant, arriere); k++, i = (i + pas + n) % n) pts.push(BOUCLE[i].clone());
-  pts.push(LIEUX[lieu].bout.clone());
-  return new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.3);
+  pts.push(...LIEUX[lieu].points.map(p => p.clone()));
+  // on enlève les points trop proches (jonctions), sinon la courbe fait des boucles
+  const propres = pts.filter((p, k) => k === 0 || p.distanceTo(pts[k - 1]) > 0.05);
+  return new THREE.CatmullRomCurve3(propres, false, 'centripetal', 0.3);
 }
 
 /** Avance le véhicule le long de la courbe, de la distance d0 à d1 (en mètres). */
@@ -522,6 +465,7 @@ async function rouler_vers(m, lieu, evenement) {
       feu.position.copy(p).addScaledVector(droite, 0.75);
       feu.lookAt(feu.position.clone().sub(t));
       await avancerSur(veh, courbe, d, dEv - 0.9); d = dEv - 0.9;
+      await allerPlan(rectAutour(p, 700), 800);
       montrerMot('Stop !');
       await dire('m3_feu_rouge');
       let rouge = true;
@@ -545,6 +489,7 @@ async function rouler_vers(m, lieu, evenement) {
       zebre.position.copy(p);
       zebre.lookAt(p.clone().add(t));
       await avancerSur(veh, courbe, d, dEv - 1.0); d = dEv - 1.0;
+      await allerPlan(rectAutour(p, 700), 800);
       montrerMot('Piétons');
       sansAttendre(dire('m3_pietons'));
       const gens = [{ tshirt: '#ff8ad1', short: '#7a4bd6', cheveux: '#e8b04a' }, { tshirt: '#7fd65a', short: '#2f5fb3', cheveux: '#2b1a10', peau: '#c98a5a' }]
@@ -566,6 +511,7 @@ async function rouler_vers(m, lieu, evenement) {
       sons.vroum();
     }
   }
+  if (evenement) sansAttendre(allerPlan(VUE_VILLE, 900));
   await avancerSur(veh, courbe, d, L);
   aRetirer.forEach(o => o.removeFromParent());
   suivi = null;
@@ -681,7 +627,7 @@ async function securite(veh, heros) {
   const cote = V(1, 0, 0).applyQuaternion(veh.v.quaternion);
   const tete = heros.groupe.localToWorld(heros.tete.centre.clone());
   const avantV = V(0, 0, 1).applyQuaternion(veh.v.quaternion);
-  await allerPlan({ pos: tete.clone().addScaledVector(cote, 1.6 + veh.taille.x / 2).addScaledVector(avantV, 0.8).add(V(0, 0.3, 0)), cible: tete.clone().addScaledVector(cote, 0.25).add(V(0, -0.08, 0)) }, 1200);
+  await allerPlan(rectAutour(tete.clone().addScaledVector(cote, 0.25), 300), 1200, { flou: 3 });
   for (const nom of veh.def.securite) {
     let objet;
     if (nom === 'ceinture') {
@@ -1011,7 +957,7 @@ const MISSIONS = {
     await dire('m3_moto_meuh');
 
     await m.carte('champs');
-    await allerPlan(planLieu('champs', { haut: 1.2 }), 900);
+    await allerPlan(rectAutour(DECORS.champs.soleil.position, 760), 900);
     await toucher([DECORS.champs.soleil], 'm3_moto_soleil');
     sauter(DECORS.champs.soleil, 0.2);
     lancerConfettis(DECORS.champs.soleil.position.clone());
@@ -1056,7 +1002,7 @@ const MISSIONS = {
     // la voiture sur la ligne
     veh.v.position.copy(pD).add(V(0.7, 0, 0));
     veh.v.lookAt(pD.clone().add(V(-1, 0, 0)));
-    await allerPlan({ pos: pD.clone().add(V(1.2, 1.6, 2.6)), cible: pD.clone().add(V(-0.3, 0.6, -0.3)) }, 1400);
+    await allerPlan(rectAutour(pD, 640), 1400);
 
     // 1. les feux de départ
     await toucher([portique], 'm3_f1_feux');
@@ -1079,11 +1025,12 @@ const MISSIONS = {
       return avancerSur(veh, c, 0, c.getLength(), vitesse).then(() => { rendu.domElement.removeEventListener('pointerdown', vroum); suivi = null; });
     };
     veh.v.position.copy(pD);
+    await allerPlan(VUE_VILLE, 900);
     await tour();
 
     // 3. au stand : changer les 4 pneus
     await dire('m3_f1_stand');
-    await allerPlan({ pos: posStand.clone().add(V(1.8, 1.6, 2.2)), cible: posStand.clone().add(V(0, 0.3, 0)) }, 1000);
+    await allerPlan(rectAutour(posStand, 600), 1000);
     await toucher([stand], 'm3_f1_stand_touche');
     sons.vroum();
     const p0 = veh.v.position.clone();
@@ -1105,6 +1052,7 @@ const MISSIONS = {
     veh.v.lookAt(pD.clone().add(V(-1, 0, 0)));
 
     // 4. le dernier tour, le drapeau à damier et la coupe
+    await allerPlan(VUE_VILLE, 900);
     await tour(4.8);
     const coupe = temporaire(new THREE.Group());
     const profil = [[0, 0], [0.12, 0], [0.12, 0.03], [0.04, 0.06], [0.03, 0.18], [0.06, 0.22], [0.14, 0.3], [0.16, 0.42], [0.14, 0.44]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -1114,7 +1062,7 @@ const MISSIONS = {
     const drapeau = temporaire(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.35), new THREE.MeshStandardMaterial({ map: damier, side: THREE.DoubleSide })));
     drapeau.position.copy(pD).add(V(-0.9, 1.3, -0.6));
     animer(3000, (_, t) => { drapeau.rotation.y = Math.sin(t * 30) * 0.4; coupe.rotation.y = t * 6; }, x => x);
-    await allerPlan({ pos: pD.clone().add(V(1.0, 1.7, 2.6)), cible: pD.clone().add(V(0, 1.0, -0.4)) }, 900);
+    await allerPlan(rectAutour(pD.clone().add(V(0, 1.0, 0)), 640), 900);
     await m.fin('m3_f1_fin');
   },
 };
@@ -1124,11 +1072,11 @@ const MISSIONS = {
 const vehicules = {};
 let heros;
 async function choisir() {
-  const positions = [[-2.9, -1.0], [-1.0, -1.0], [1.0, -1.0], [2.9, -1.0], [-2.0, 1.0], [0, 1.0], [2.0, 1.0]];
+  const positions = [[590, 395], [700, 350], [700, 470], [830, 500], [960, 470], [960, 350], [1070, 395]].map(([x, y]) => sol(x, y));
   const etiqs = ORDRE.map((id, i) => {
     const veh = vehicules[id];
     veh.v.visible = true;
-    veh.v.position.set(positions[i][0], 0, positions[i][1]);
+    veh.v.position.copy(positions[i]);
     veh.v.rotation.set(0, 0.5, 0);
     return etiquette(veh.def.mot, veh.v, [0, -0.05, 0.4], { couleur: '#2f5fb3' });
   });
@@ -1155,7 +1103,7 @@ async function monter(veh) {
   heros.groupe.position.copy(veh.v.localToWorld(V(-0.7, 0, 0.3)));
   heros.groupe.quaternion.copy(veh.v.quaternion);
   sansAttendre(dire('m3_installe'));
-  await allerPlan({ pos: veh.v.localToWorld(V(-2.2, 1.4, 2.2)), cible: veh.v.localToWorld(V(0, 0.35, 0)) }, 1100);
+  await allerPlan(rectAutour(veh.v.position, 420), 1100, { flou: 2 });
   const h = assis ? heros.asseoir(true) : hanche;
   const cible = veh.v.localToWorld(veh.siege.clone().add(V(0, -h, 0)));
   await voler(heros.groupe, cible, veh.v.getWorldQuaternion(new THREE.Quaternion()), 800, 0.5);
@@ -1178,7 +1126,7 @@ function ranger(veh) {
 // ------------------------------------------------------------------ démarrage
 
 async function demarrer() {
-  construireVille();
+  construireCarte();
   const fichiers = { bus: 'v-bus', voiture: 'v-voiture', pickup: 'v-pickup', f1: 'v-f1', moto: 'v-moto', camion: 'v-camion', pelleteuse: 'v-pelleteuse' };
   const [gGant, ...gltfs] = await Promise.all([
     charger('essai3d/modeles/gant-travail.glb'),
@@ -1186,12 +1134,14 @@ async function demarrer() {
     chargerHeros(),
   ]);
   modeleGant = gGant;
-  ORDRE.forEach((id, i) => { vehicules[id] = preparerVehicule(id, gltfs[i]); scene.add(vehicules[id].v); });
+  ORDRE.forEach((id, i) => {
+    vehicules[id] = preparerVehicule(id, gltfs[i]);
+    ombre(vehicules[id].v, vehicules[id].taille.x * 1.2, vehicules[id].taille.z * 1.1);
+    scene.add(vehicules[id].v);
+  });
   heros = creerHeros(TAILLE_HEROS);
   heros.groupe.visible = false;
   scene.add(heros.groupe);
-  camera.position.copy(VUE_VILLE.pos).add(V(0, 4, 6));
-  vise.copy(VUE_VILLE.cible);
   document.getElementById('chargement').remove();
   boucle();
   if (!ESSAI_AUTO) await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));

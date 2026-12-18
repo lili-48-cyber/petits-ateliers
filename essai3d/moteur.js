@@ -13,7 +13,10 @@ import { etat, sauver } from '../js/etat.js';
 const LEGER = matchMedia('(pointer: coarse)').matches || location.hash.includes('leger');
 /** Taille des cartes d'ombre : plus petite sur tablette. */
 const OMBRE = LEGER ? 1024 : 2048;
-const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// <body data-fond="2d"> : le décor est une image peinte derrière la 3D (le fond du canvas est transparent)
+const FOND_2D = document.body.dataset.fond === '2d';
+const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: FOND_2D, powerPreference: 'high-performance' });
+if (FOND_2D) rendu.setClearColor(0x000000, 0);
 // la finesse de l'image : au plus 1 pixel calculé par pixel d'écran sur tablette ; elle baisse toute seule si ça rame
 const RATIO_MAX = Math.min(window.devicePixelRatio, LEGER ? 1 : 1.75);
 let ratio = RATIO_MAX;
@@ -26,7 +29,7 @@ rendu.toneMappingExposure = 1.0;
 document.body.appendChild(rendu.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#f3e6d3');
+scene.background = FOND_2D ? null : new THREE.Color('#f3e6d3');
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 50);
 
 /** Sur un écran plus « carré » que 16/10 (iPad), on élargit l'angle pour que rien ne soit coupé sur les côtés. */
@@ -272,7 +275,15 @@ function adapterFinesse() {
   if (Math.abs(ratio - avant) > 0.01) rendu.setPixelRatio(ratio);
 }
 
+let erreursAffichage = 0;
 function boucle() {
+  // l'image suivante est demandée d'abord : même si quelque chose plante, l'affichage ne se fige jamais
+  requestAnimationFrame(boucle);
+  try { imageSuivante(); } catch (e) {
+    if (erreursAffichage++ < 3) console.error('Affichage :', e);
+  }
+}
+function imageSuivante() {
   const dt = Math.min(horloge.getDelta(), 0.05);
   const t = horloge.elapsedTime;
   if (LEGER && ++dernierTour % 30 === 0) simplifierScene();   // les objets ajoutés en cours de jeu aussi
@@ -286,14 +297,22 @@ function boucle() {
   camera.lookAt(vise);          // après les mises à jour : la caméra vise là où sont les choses à cette image
   majEtiquettes();
   rendu.render(scene, camera);
-  requestAnimationFrame(boucle);
 }
+
+// Si la tablette coupe la 3D (mémoire pleine), on relance la page proprement au lieu de rester figé.
+rendu.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  console.error('La 3D a été coupée par la tablette');
+  setTimeout(() => location.reload(), 1500);
+});
 
 // ------------------------------------------------------------------ petits gestes communs
 
 function briller(objet, oui) {
   objet.traverse(o => {
     if (!o.isMesh) return;
+    // seules les matières éclairées savent briller (une matière « simple » sans lumière ferait planter l'affichage)
+    if (oui && !(o.material?.isMeshStandardMaterial || o.material?.isMeshPhongMaterial || o.material?.isMeshLambertMaterial)) return;
     if (oui) {
       if (!o.userData.matOrig) { o.userData.matOrig = o.material; o.material = o.material.clone(); }
       o.material.emissive = new THREE.Color('#fff2a0');
