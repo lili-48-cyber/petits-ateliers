@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 0 2600 1000">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#e0f5ff"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ec7e"/><stop offset="1" stop-color="#86d45a"/></linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2c04a"/></linearGradient>
+    <linearGradient id="c3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdc64"/><stop offset="1" stop-color="#4fb43a"/></linearGradient>
+    <linearGradient id="route" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b707d"/><stop offset="1" stop-color="#565a66"/></linearGradient>
+    <g id="arbre"><rect x="-12" y="20" width="24" height="70" rx="8" fill="#8a5a3a"/><circle r="62" fill="#3fa82f"/><circle cx="-22" cy="-20" r="28" fill="#62c94a"/></g>
+  </defs>
+  <rect x="-500" width="2600" height="1000" fill="url(#ciel)"/>
+  <circle cx="1380" cy="150" r="80" fill="#ffd84a"/>
+  <g fill="#ffffff" opacity="0.9">
+    <g transform="translate(330 140)"><ellipse cy="26" rx="100" ry="36"/><circle cx="-34" r="44"/><circle cx="34" cy="-8" r="56"/></g>
+    <g transform="translate(870 100) scale(0.6)"><ellipse cy="26" rx="100" ry="36"/><circle cx="-34" r="44"/><circle cx="34" cy="-8" r="56"/></g>
+  </g>
+  <!-- collines en bandes de champs -->
+  <path d="M-500 520 L0 520 C 300 430 700 470 1000 520 S 1400 450 1600 500 L2100 500 V1000 H-500 Z" fill="url(#c1)"/>
+  <path d="M-500 600 L0 600 C 400 540 800 560 1100 610 S 1450 560 1600 590 L2100 590 V1000 H-500 Z" fill="url(#c2)"/>
+  <g stroke="#e0a83a" stroke-width="5" opacity="0.5" fill="none">
+    <path d="M-500 640 L0 640 C 400 580 800 600 1100 650 S 1450 600 1600 630 L2100 630"/>
+    <path d="M-500 680 L0 680 C 400 620 800 640 1100 690 S 1450 640 1600 670 L2100 670"/>
+  </g>
+  <path d="M-500 720 L0 720 C 300 690 700 700 1000 730 S 1400 700 1600 720 L2100 720 V1000 H-500 Z" fill="url(#c3)"/>
+  <!-- arbres -->
+  <use href="#arbre" transform="translate(160 640)"/>
+  <use href="#arbre" transform="translate(1440 640) scale(1.15)"/>
+  <use href="#arbre" transform="translate(700 520) scale(0.5)"/>
+  <!-- clôture -->
+  <g fill="#c98d55">
+    <rect x="-500" y="752" width="2600" height="12" rx="5"/><rect x="-500" y="780" width="2600" height="12" rx="5"/>
+    <rect x="60" y="735" width="18" height="70" rx="6"/><rect x="300" y="735" width="18" height="70" rx="6"/><rect x="540" y="735" width="18" height="70" rx="6"/>
+    <rect x="780" y="735" width="18" height="70" rx="6"/><rect x="1020" y="735" width="18" height="70" rx="6"/><rect x="1260" y="735" width="18" height="70" rx="6"/><rect x="1500" y="735" width="18" height="70" rx="6"/>
+  </g>
+  <!-- route -->
+  <rect x="-500" y="810" width="2600" height="190" fill="url(#route)"/>
+  <rect x="-500" y="810" width="2600" height="12" fill="#4a4e59"/>
+  <g fill="#ffffff"><rect x="40" y="900" width="110" height="12" rx="6"/><rect x="260" y="900" width="110" height="12" rx="6"/>
+    <rect x="480" y="900" width="110" height="12" rx="6"/><rect x="700" y="900" width="110" height="12" rx="6"/>
+    <rect x="920" y="900" width="110" height="12" rx="6"/><rect x="1140" y="900" width="110" height="12" rx="6"/>
+    <rect x="1360" y="900" width="110" height="12" rx="6"/></g>
+</svg>

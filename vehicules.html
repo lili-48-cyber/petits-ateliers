@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Les véhicules</title>
+  <link rel="stylesheet" href="essai3d/style3d.css">
+  <script type="importmap">
+    { "imports": { "three": "./essai3d/lib/three.module.min.js", "three/addons/": "./essai3d/lib/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="demarrer"><img src="img/icone-lecture.png" alt="Jouer"></div>
+  <div id="chargement">Chargement…</div>
+  <button id="retour" class="bouton3d" aria-label="Retour au jeu"><img src="img/icone-maison.png" alt=""></button>
+  <button id="repeter" class="bouton3d" aria-label="Répéter la consigne"><img src="img/icone-hautparleur.png" alt=""></button>
+  <button id="son" aria-label="Réglage du son"><img src="img/icone-hautparleur.png" alt=""><span class="barre"></span></button>
+  <div id="panneau-son">
+    <button id="muet" aria-label="Couper ou remettre le son"><img src="img/icone-hautparleur.png" alt=""><span class="barre"></span></button>
+    <input id="volume" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+  </div>
+  <div class="mot" id="mot"></div>
+  <script type="module" src="essai3d/vehicules.js"></script>
+</body>
+</html>

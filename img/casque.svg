@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="j" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff3a0"/><stop offset="0.45" stop-color="#ffd21f"/><stop offset="1" stop-color="#e8a400"/></radialGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf1a"/><stop offset="1" stop-color="#d99600"/></linearGradient>
+  </defs>
+  <!-- visière / bord -->
+  <path d="M14 168 Q128 142 242 168 Q246 190 222 192 Q128 176 34 192 Q10 190 14 168 Z" fill="url(#b)"/>
+  <!-- dôme -->
+  <path d="M40 170 Q38 64 128 56 Q218 64 216 170 Q128 150 40 170 Z" fill="url(#j)"/>
+  <!-- arête centrale -->
+  <path d="M112 60 Q128 54 144 60 L148 156 Q128 152 108 156 Z" fill="#ffe14d"/>
+  <path d="M112 60 Q128 54 144 60 L146 80 Q128 74 110 80 Z" fill="#ffffff" opacity="0.4"/>
+  <ellipse cx="82" cy="100" rx="18" ry="26" fill="#ffffff" opacity="0.35" transform="rotate(25 82 100)"/>
+</svg>

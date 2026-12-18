@@ -1,0 +1,239 @@
+/* Les petits ateliers — styles */
+:root {
+  --ciel: #7cc8ff;
+  --blanc: #ffffff;
+  --ombre: rgba(30, 40, 80, 0.18);
+  --jaune: #ffd84a;
+  --bleu: #2f7de1;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: #5aa9e6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: none; overscroll-behavior: none;
+}
+img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
+
+/* Cadre plein écran ; la scène 1600×1000 est centrée et mise à l'échelle en JS */
+#cadre { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#scene {
+  position: absolute; left: 0; top: 0;
+  width: 1600px; height: 1000px; transform-origin: 0 0;
+  overflow: hidden; background: var(--ciel);
+}
+/* La zone de jeu fait toujours 1600 de large, centrée dans la scène (qui peut être plus large) */
+#ecran { position: absolute; top: 0; left: var(--marge, 0px); width: 1600px; height: 1000px; transform-origin: 0 0; }
+#effets { position: absolute; top: 0; left: var(--marge, 0px); width: 1600px; height: 1000px; pointer-events: none; z-index: 50; }
+
+/* Décor de fond d'un écran */
+.decor { position: absolute; left: -500px; top: 0; width: 2600px; height: 1000px; }
+/* Les décors font 2600 de large : la partie 0-1600 est la zone de jeu, les côtés servent aux écrans plus larges */
+
+/* Boutons ronds toujours présents */
+.btn-rond {
+  position: absolute; z-index: 60; width: 130px; height: 130px; border-radius: 50%;
+  border: none; padding: 14px; background: rgba(255,255,255,0.85);
+  box-shadow: 0 8px 20px var(--ombre); cursor: pointer;
+}
+.btn-rond img { width: 100%; height: 100%; }
+#btn-maison { left: 24px; top: 24px; }
+#btn-repeter { right: 24px; top: 24px; }
+.btn-rond:active { transform: scale(0.92); }
+body.sur-accueil #btn-maison { display: none; }
+
+/* Petit cadenas : appui long de 3 s */
+#btn-cadenas {
+  position: absolute; z-index: 60; right: 18px; bottom: 18px; width: 64px; height: 64px;
+  border: none; background: transparent; padding: 12px; opacity: 0.55; cursor: pointer;
+}
+#btn-cadenas img { width: 100%; height: 100%; }
+#btn-cadenas .anneau { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#btn-cadenas .anneau circle {
+  fill: none; stroke: var(--bleu); stroke-width: 8; stroke-linecap: round;
+  stroke-dasharray: 277; stroke-dashoffset: 277;
+}
+#btn-cadenas.appui { opacity: 1; }
+#btn-cadenas.appui .anneau circle { transition: stroke-dashoffset 3s linear; stroke-dashoffset: 0; }
+
+/* Écran de démarrage */
+#demarrage {
+  position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: url(../decors/accueil.svg) center / cover;
+}
+.gros-play {
+  width: 300px; height: 300px; border-radius: 50%; background: var(--blanc);
+  box-shadow: 0 16px 40px var(--ombre); display: flex; align-items: center; justify-content: center;
+  animation: respire 1.6s ease-in-out infinite;
+}
+.gros-play svg { width: 70%; fill: #ff5a6e; }
+@keyframes respire { 50% { transform: scale(1.08); } }
+
+/* Accueil : les 3 mondes */
+.monde {
+  position: absolute; width: 400px; height: 400px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff);
+  box-shadow: 0 18px 40px var(--ombre);
+  animation: flotte 3s ease-in-out infinite;
+}
+.monde:nth-child(3) { animation-delay: -1s; }
+.monde:nth-child(4) { animation-delay: -2s; }
+.monde img { position: absolute; width: 220px; height: 220px; }
+.monde img.a { left: 40px; top: 70px; transform: rotate(-12deg); }
+.monde img.b { right: 40px; top: 110px; transform: rotate(10deg); }
+.monde .mot { left: 50%; bottom: -76px; font-size: 44px; -webkit-text-stroke-width: 8px; }
+@keyframes flotte { 50% { transform: translateY(-14px); } }
+
+/* Mots d'habillage : capitales (lettres bâtons, comme en petite section), jamais nécessaires pour jouer */
+.mot {
+  position: absolute; z-index: 30; pointer-events: none;
+  font-family: "Arial Rounded MT Bold", "Nunito", "Roboto", system-ui, sans-serif;
+  font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+  color: #ffffff; paint-order: stroke fill; -webkit-text-stroke: 10px #2f5fb3;
+  text-shadow: 0 6px 0 rgba(30, 40, 80, 0.25);
+  transform: translateX(-50%); text-align: center;
+}
+.mot.titre { font-size: 92px; top: 40px; left: 50%; -webkit-text-stroke-color: #ff5a6e; }
+.mot.etiquette { font-size: 44px; -webkit-text-stroke-width: 8px; }
+.mot.flash { font-size: 120px; left: 50%; top: 380px; z-index: 56; animation: flash-mot 1.8s ease-out forwards; }
+@keyframes flash-mot {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.4); }
+  15% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  25% { transform: translateX(-50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-40px); }
+}
+
+/* Gros objet à toucher (générique) */
+.cible-img { position: absolute; transition: transform 0.15s; object-fit: contain; }
+.tete-vis { border-radius: 50%; }
+.brille { animation: brille 1s ease-in-out infinite; }
+@keyframes brille { 50% { filter: drop-shadow(0 0 30px #fff7a0) brightness(1.15); transform: scale(1.08); } }
+.dandine { animation: dandine 0.5s ease-in-out; }
+@keyframes dandine { 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+.rebond { animation: rebond 0.5s ease-out; }
+@keyframes rebond { 40% { transform: scale(1.25); } 70% { transform: scale(0.95); } }
+
+/* Atelier */
+.calque { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; pointer-events: none; overflow: visible; }
+.objet-svg { position: absolute; left: 600px; top: 250px; width: 600px; height: 400px; overflow: visible; }
+.objet-svg .etape { transition: opacity 0.4s; }
+.anneau-cible {
+  position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  border: 8px dashed #fff36a; background: rgba(255, 243, 106, 0.25);
+  animation: tourne 3s linear infinite, brille 1s ease-in-out infinite;
+}
+@keyframes tourne { to { rotate: 360deg; } }
+.clou-fixe { transform-origin: 50% 100%; }
+.rond-choix {
+  position: absolute; width: 360px; height: 360px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #fff4e0);
+  box-shadow: 0 18px 40px var(--ombre); animation: flotte 3s ease-in-out infinite;
+}
+.rond-choix:nth-of-type(2n) { animation-delay: -1.5s; }
+.rond-choix svg { position: absolute; left: 10px; top: 60px; width: 340px; height: 227px; }
+.rond-choix .mot { left: 50%; bottom: -70px; font-size: 44px; -webkit-text-stroke-width: 8px; }
+.carte-quiz {
+  position: absolute; top: 230px; width: 580px; height: 580px; border-radius: 40px;
+  background: #ffffff; box-shadow: 0 18px 40px var(--ombre); overflow: hidden;
+}
+.carte-quiz img, .carte-quiz svg { position: absolute; }
+.carte-quiz .sol { position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: #d9a066; }
+.carte-quiz.correcte { box-shadow: 0 0 0 14px #7fdba0, 0 18px 40px var(--ombre); }
+
+/* Chamboule-tout */
+.boite { position: absolute; left: 0; top: 0; z-index: 10; will-change: transform; }
+.boite img { width: 100%; height: 100%; transform: translateY(6%); } /* l'image a un peu de marge en bas */
+.balle { position: absolute; left: 0; top: 0; z-index: 35; will-change: transform; }
+
+/* Véhicules */
+.rond-vehicule {
+  position: absolute; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff);
+  box-shadow: 0 18px 40px var(--ombre); animation: flotte 3s ease-in-out infinite;
+}
+.rond-vehicule:nth-of-type(2n) { animation-delay: -1.5s; }
+.rond-vehicule > img { position: absolute; left: 30px; top: 30px; width: 240px; height: 240px; object-fit: contain; }
+.rond-vehicule .mot { left: 50%; bottom: -58px; font-size: 40px; -webkit-text-stroke-width: 8px; }
+.vehicule { position: absolute; z-index: 20; }
+.vehicule > img:first-child { width: 100%; height: 100%; object-fit: contain; }
+.vehicule.droite > img:first-child { transform: scaleX(-1); }
+.vehicule.sur-carte { z-index: 25; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.25)); }
+.vehicule .cargaison { position: absolute; z-index: -1; }
+.bascule { animation: bascule 0.9s ease-in-out; transform-origin: 80% 90%; }
+@keyframes bascule { 40% { transform: rotate(-8deg); } 70% { transform: rotate(-8deg); } }
+.creuse { animation: creuse 0.6s ease-in-out; transform-origin: 70% 90%; }
+@keyframes creuse { 30% { transform: rotate(6deg) translateY(10px); } 70% { transform: rotate(-4deg); } }
+.repere { position: absolute; width: 220px; height: 220px; z-index: 22; }
+.repere .halo {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,247,140,0.95) 0%, rgba(255,230,80,0.6) 45%, rgba(255,230,80,0) 70%);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.repere img { position: absolute; left: 45px; top: 45px; width: 130px; height: 130px; }
+@keyframes pulse { 50% { transform: scale(1.18); opacity: 0.75; } }
+.feu { position: absolute; z-index: 30; }
+.feu svg { width: 100%; height: 100%; }
+.feu circle { fill: #4a4e59; }
+.feu[data-etat=rouge] .r { fill: #ff3b3b; filter: drop-shadow(0 0 8px #ff3b3b); }
+.feu[data-etat=orange] .o { fill: #ffa53a; }
+.feu[data-etat=vert] .v { fill: #3ddc6f; filter: drop-shadow(0 0 8px #3ddc6f); }
+.maison { position: absolute; left: 1040px; top: 0; width: 260px; height: 700px; z-index: 5; }
+.maison .etage { position: absolute; left: 10px; width: 240px; height: 110px; border-radius: 8px; box-shadow: inset 0 -10px 0 rgba(0,0,0,0.12); display: flex; justify-content: space-around; align-items: center; }
+.maison .etage i { width: 46px; height: 52px; border-radius: 8px; background: #d6f0ff; border: 5px solid #ffffff; }
+.maison .toit { position: absolute; left: -10px; width: 280px; height: 110px; background: #c2513d; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.maison .drapeau { position: absolute; left: 120px; width: 120px; height: 120px; }
+.tas { position: absolute; z-index: 6; transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(.3,1.5,.5,1); }
+.tas svg { width: 100%; height: 100%; }
+.zone-sol { position: absolute; }
+.trou { position: absolute; width: 140px; height: 60px; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #5a3a1e, #8a5a30 70%, transparent 72%); animation: rebond 0.4s; }
+.jauge { position: absolute; left: 960px; top: 470px; width: 60px; height: 280px; border-radius: 30px; background: #ffffff; border: 6px solid #2f5fb3; overflow: hidden; z-index: 30; }
+.jauge div { position: absolute; left: 0; right: 0; bottom: 0; height: 12%; background: linear-gradient(#ffd84a, #ff8a1f); transition: height 1.6s ease-in-out; }
+.jauge.pleine div { height: 100%; }
+.feux-f1 { position: absolute; left: 520px; top: 420px; width: 560px; height: 130px; border-radius: 30px; background: #2b2e36; display: flex; justify-content: space-around; align-items: center; z-index: 30; box-shadow: 0 12px 30px var(--ombre); }
+.feux-f1 i { width: 84px; height: 84px; border-radius: 50%; background: #4a4e59; }
+.feux-f1 i.rouge { background: #ff3b3b; box-shadow: 0 0 24px #ff3b3b; }
+.feux-f1 i.vert { background: #3ddc6f; box-shadow: 0 0 24px #3ddc6f; }
+.stand { position: absolute; left: 1000px; top: 470px; width: 560px; height: 280px; border-radius: 30px; border: 10px dashed #fff36a; background: rgba(255, 243, 106, 0.25); z-index: 15; }
+.agite { animation: agite 0.6s ease-in-out infinite; transform-origin: 20% 90%; }
+@keyframes agite { 50% { transform: rotate(-14deg); } }
+
+/* Vue au volant */
+.fleche-avancer { position: absolute; left: 1250px; top: 470px; width: 250px; height: 250px; border-radius: 50%; z-index: 40;
+  background: radial-gradient(circle at 40% 35%, #8ff0a8, #2fbf5a); box-shadow: 0 14px 30px var(--ombre); display: flex; align-items: center; justify-content: center; }
+.fleche-avancer[hidden] { display: none; }
+.fleche-avancer svg { width: 62%; fill: #ffffff; }
+.trajet { position: absolute; left: 460px; top: 70px; width: 680px; height: 90px; z-index: 40; }
+.trajet i { position: absolute; left: 40px; right: 40px; top: 40px; height: 12px; border-radius: 6px; background: repeating-linear-gradient(90deg, #ffffff 0 30px, rgba(255,255,255,0.4) 30px 50px); }
+.trajet img { position: absolute; width: 90px; height: 90px; top: 0; object-fit: contain; }
+.trajet img.v { left: 0; transform: scaleX(-1); transition: left 0.6s ease-in-out; }
+.trajet img.d { right: -10px; }
+.arrivee { z-index: 12; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2)); }
+
+/* Menu parent */
+#menu-parent {
+  position: fixed; inset: 0; z-index: 100; background: rgba(20, 30, 60, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  touch-action: auto; user-select: auto; -webkit-user-select: auto;
+}
+#menu-parent[hidden] { display: none; }
+#menu-parent .panneau {
+  background: #fff; border-radius: 22px; padding: 24px; width: min(560px, 100%);
+  max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 16px; color: #2b2b33;
+}
+#menu-parent h1 { margin: 0; font-size: 24px; }
+#menu-parent label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+#menu-parent input[type=text] { font-size: 20px; padding: 10px 12px; border-radius: 10px; border: 2px solid #d8deea; }
+#menu-parent input[type=range] { width: 100%; height: 36px; }
+#menu-parent button { font-size: 18px; padding: 12px 16px; border-radius: 12px; border: 2px solid #d8deea; background: #f5f7fb; }
+#menu-parent button.principal { background: var(--bleu); color: #fff; border-color: var(--bleu); }
+#menu-parent button.danger { background: #ff5a6e; color: #fff; border-color: #ff5a6e; }
+#menu-parent .ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#menu-parent .petit { font-size: 13px; color: #6b6b78; margin: 0; }
+
+/* Tablette en portrait : on demande de la tourner (dessin, pas de texte) */
+#tourner { position: fixed; inset: 0; z-index: 200; background: #5aa9e6; display: none; align-items: center; justify-content: center; }
+#tourner svg { width: 220px; fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; animation: pivote 2s ease-in-out infinite; }
+@keyframes pivote { 50% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (max-width: 1100px) { #tourner { display: flex; } }

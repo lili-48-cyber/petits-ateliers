@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Casque de moto (dessin original) -->
+  <defs>
+    <radialGradient id="mr" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ff8a95"/><stop offset="0.5" stop-color="#f03a4f"/><stop offset="1" stop-color="#b81d33"/></radialGradient>
+    <linearGradient id="mv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#2c6fb8"/></linearGradient>
+  </defs>
+  <ellipse cx="128" cy="226" rx="80" ry="9" fill="#000" opacity="0.15"/>
+  <path d="M40 150 Q36 50 132 42 Q224 44 222 140 Q224 196 196 214 L70 214 Q42 200 40 150 Z" fill="url(#mr)"/>
+  <path d="M30 118 Q40 92 80 92 L196 96 Q214 98 214 116 L212 150 Q210 162 196 162 L72 160 Q36 156 30 118 Z" fill="url(#mv)"/>
+  <path d="M60 104 L110 104 L90 150 L58 146 Z" fill="#ffffff" opacity="0.45"/>
+  <path d="M120 46 Q150 44 176 54 L172 72 Q148 62 122 64 Z" fill="#ffffff"/>
+  <rect x="80" y="196" width="110" height="16" rx="8" fill="#2b2e36"/>
+  <ellipse cx="88" cy="70" rx="14" ry="22" fill="#ffffff" opacity="0.3" transform="rotate(-35 88 70)"/>
+</svg>

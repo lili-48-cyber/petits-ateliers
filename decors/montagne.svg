@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 0 2600 1000">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fbaff"/><stop offset="1" stop-color="#d4eeff"/>
+    </linearGradient>
+    <linearGradient id="mont1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b7a6e0"/><stop offset="1" stop-color="#7e6bb0"/>
+    </linearGradient>
+    <linearGradient id="mont2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c8ad1"/><stop offset="1" stop-color="#6a58a0"/>
+    </linearGradient>
+    <linearGradient id="pre" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fdc64"/><stop offset="1" stop-color="#4fb43a"/>
+    </linearGradient>
+    <linearGradient id="route" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b707d"/><stop offset="1" stop-color="#565a66"/>
+    </linearGradient>
+    <g id="sapin"><rect x="-10" y="40" width="20" height="40" rx="6" fill="#8a5a3a"/>
+      <path d="M0 -80 L55 10 H-55 Z M0 -40 L70 60 H-70 Z" fill="#2f9a4a"/><path d="M0 -80 L20 -46 L-14 -30 Z" fill="#5cc46f"/></g>
+  </defs>
+  <rect x="-500" width="2600" height="1000" fill="url(#ciel)"/>
+  <g fill="#ffffff" opacity="0.9">
+    <g transform="translate(1300 130) scale(0.8)"><ellipse cy="26" rx="100" ry="36"/><circle cx="-34" r="44"/><circle cx="34" cy="-8" r="56"/></g>
+  </g>
+  <!-- montagnes -->
+  <path d="M-100 700 L330 140 L760 700 Z" fill="url(#mont1)"/>
+  <path d="M330 140 L420 258 L372 236 L330 280 L292 232 L240 258 Z" fill="#ffffff"/>
+  <path d="M500 700 L980 90 L1460 700 Z" fill="url(#mont2)"/>
+  <path d="M980 90 L1082 220 L1028 196 L980 246 L936 194 L878 220 Z" fill="#ffffff"/>
+  <path d="M1150 700 L1450 260 L1750 700 Z" fill="url(#mont1)"/>
+  <path d="M1450 260 L1516 356 L1480 340 L1450 372 L1420 338 L1386 356 Z" fill="#ffffff"/>
+  <!-- prés -->
+  <path d="M-500 640 L0 640 C 300 580 600 620 900 650 S 1400 600 1600 630 L2100 630 V1000 H-500 Z" fill="url(#pre)"/>
+  <!-- sapins -->
+  <use href="#sapin" transform="translate(110 640) scale(0.9)"/>
+  <use href="#sapin" transform="translate(220 680) scale(1.1)"/>
+  <use href="#sapin" transform="translate(1340 650) scale(1)"/>
+  <use href="#sapin" transform="translate(1470 690) scale(1.2)"/>
+  <use href="#sapin" transform="translate(860 660) scale(0.7)"/>
+  <!-- route -->
+  <rect x="-500" y="800" width="2600" height="200" fill="url(#route)"/>
+  <rect x="-500" y="800" width="2600" height="12" fill="#4a4e59"/>
+  <g fill="#ffffff"><rect x="40" y="895" width="110" height="12" rx="6"/><rect x="260" y="895" width="110" height="12" rx="6"/>
+    <rect x="480" y="895" width="110" height="12" rx="6"/><rect x="700" y="895" width="110" height="12" rx="6"/>
+    <rect x="920" y="895" width="110" height="12" rx="6"/><rect x="1140" y="895" width="110" height="12" rx="6"/>
+    <rect x="1360" y="895" width="110" height="12" rx="6"/></g>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 0 2600 1000">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#d8f1ff"/>
+    </linearGradient>
+    <linearGradient id="colline1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9be36d"/><stop offset="1" stop-color="#5cbf3f"/>
+    </linearGradient>
+    <linearGradient id="colline2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd65a"/><stop offset="1" stop-color="#3fa82f"/>
+    </linearGradient>
+    <radialGradient id="soleil" cx="0.4" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#fff7b0"/><stop offset="0.6" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffb72e"/>
+    </radialGradient>
+    <radialGradient id="nuage" cx="0.5" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6f3ff"/>
+    </radialGradient>
+  </defs>
+  <rect x="-500" width="2600" height="1000" fill="url(#ciel)"/>
+  <!-- soleil -->
+  <g opacity="0.35" stroke="#ffe27a" stroke-width="18" stroke-linecap="round">
+    <line x1="1350" y1="40" x2="1350" y2="0"/><line x1="1350" y1="260" x2="1350" y2="300"/>
+    <line x1="1220" y1="150" x2="1180" y2="150"/><line x1="1480" y1="150" x2="1520" y2="150"/>
+    <line x1="1258" y1="58" x2="1230" y2="30"/><line x1="1442" y1="242" x2="1470" y2="270"/>
+    <line x1="1442" y1="58" x2="1470" y2="30"/><line x1="1258" y1="242" x2="1230" y2="270"/>
+  </g>
+  <circle cx="1350" cy="150" r="95" fill="url(#soleil)"/>
+  <!-- nuages -->
+  <g fill="url(#nuage)">
+    <g transform="translate(220 150)"><ellipse cx="0" cy="30" rx="120" ry="45"/><circle cx="-40" cy="0" r="55"/><circle cx="40" cy="-10" r="70"/></g>
+    <g transform="translate(780 110) scale(0.8)"><ellipse cx="0" cy="30" rx="120" ry="45"/><circle cx="-40" cy="0" r="55"/><circle cx="40" cy="-10" r="70"/></g>
+    <g transform="translate(1050 300) scale(0.6)"><ellipse cx="0" cy="30" rx="120" ry="45"/><circle cx="-40" cy="0" r="55"/><circle cx="40" cy="-10" r="70"/></g>
+  </g>
+  <!-- collines -->
+  <path d="M-500 640 L0 640 C 250 520 450 560 700 620 S 1200 520 1600 600 L2100 600 V1000 H-500 Z" fill="url(#colline1)"/>
+  <path d="M-500 780 L0 780 C 300 680 600 720 900 790 S 1400 700 1600 760 L2100 760 V1000 H-500 Z" fill="url(#colline2)"/>
+  <!-- petites fleurs -->
+  <g>
+    <g transform="translate(160 880)"><circle r="12" fill="#ff7eb6"/><circle r="5" fill="#ffe14d"/></g>
+    <g transform="translate(420 930)"><circle r="12" fill="#ffffff"/><circle r="5" fill="#ffe14d"/></g>
+    <g transform="translate(1180 900)"><circle r="12" fill="#ff7eb6"/><circle r="5" fill="#ffe14d"/></g>
+    <g transform="translate(1460 950)"><circle r="12" fill="#a98bff"/><circle r="5" fill="#ffe14d"/></g>
+    <g transform="translate(820 960)"><circle r="12" fill="#ffffff"/><circle r="5" fill="#ffe14d"/></g>
+  </g>
+</svg>

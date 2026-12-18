@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 0 2600 1000">
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3f9e"/><stop offset="1" stop-color="#5b5fd0"/>
+    </linearGradient>
+    <linearGradient id="rideau" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9263f"/><stop offset="0.5" stop-color="#ff4d63"/><stop offset="1" stop-color="#c41f37"/>
+    </linearGradient>
+    <linearGradient id="bois" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2b06a"/><stop offset="1" stop-color="#cf8442"/>
+    </linearGradient>
+    <linearGradient id="comptoir" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf3f"/><stop offset="1" stop-color="#f4a816"/>
+    </linearGradient>
+    <pattern id="rayures" width="160" height="200" patternUnits="userSpaceOnUse">
+      <rect width="80" height="200" fill="#ff4d63"/><rect x="80" width="80" height="200" fill="#ffffff"/>
+    </pattern>
+  </defs>
+  <rect x="-500" width="2600" height="1000" fill="url(#fond)"/>
+  <!-- étoiles au fond -->
+  <g fill="#ffe680" opacity="0.8">
+    <path transform="translate(330 330) scale(1.2)" d="M0-20 L6-6 L20-6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20-6 L-6-6Z"/>
+    <path transform="translate(1270 300)" d="M0-20 L6-6 L20-6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20-6 L-6-6Z"/>
+    <path transform="translate(800 290) scale(0.8)" d="M0-20 L6-6 L20-6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20-6 L-6-6Z"/>
+    <path transform="translate(560 420) scale(0.7)" d="M0-20 L6-6 L20-6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20-6 L-6-6Z"/>
+    <path transform="translate(1060 430) scale(0.9)" d="M0-20 L6-6 L20-6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-20-6 L-6-6Z"/>
+  </g>
+  <!-- auvent rayé -->
+  <rect x="-500" y="0" width="2600" height="170" fill="url(#rayures)"/>
+  <g>
+    <!-- festons alternés -->
+    <path d="M-480 170 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 a40 45 0 0 0 80 0 Z" fill="#ffffff"/>
+  </g>
+  <g fill="#ff4d63">
+    <path d="M-480 170 a40 45 0 0 0 80 0Z"/><path d="M-320 170 a40 45 0 0 0 80 0Z"/><path d="M-160 170 a40 45 0 0 0 80 0Z"/><path d="M0 170 a40 45 0 0 0 80 0Z"/><path d="M160 170 a40 45 0 0 0 80 0Z"/><path d="M320 170 a40 45 0 0 0 80 0Z"/><path d="M480 170 a40 45 0 0 0 80 0Z"/><path d="M640 170 a40 45 0 0 0 80 0Z"/><path d="M800 170 a40 45 0 0 0 80 0Z"/><path d="M960 170 a40 45 0 0 0 80 0Z"/><path d="M1120 170 a40 45 0 0 0 80 0Z"/><path d="M1280 170 a40 45 0 0 0 80 0Z"/><path d="M1440 170 a40 45 0 0 0 80 0Z"/><path d="M1600 170 a40 45 0 0 0 80 0Z"/><path d="M1760 170 a40 45 0 0 0 80 0Z"/><path d="M1920 170 a40 45 0 0 0 80 0Z"/><path d="M2080 170 a40 45 0 0 0 80 0Z"/>
+  </g>
+  <!-- guirlande d'ampoules -->
+  <path d="M120 250 Q 460 330 800 250 T 1480 250" fill="none" stroke="#2a2d70" stroke-width="5"/>
+  <g>
+    <circle cx="200" cy="272" r="13" fill="#ffe14d"/><circle cx="320" cy="294" r="13" fill="#7cf0ff"/>
+    <circle cx="440" cy="300" r="13" fill="#ff8ad1"/><circle cx="560" cy="294" r="13" fill="#9dff7c"/>
+    <circle cx="680" cy="275" r="13" fill="#ffe14d"/><circle cx="920" cy="275" r="13" fill="#7cf0ff"/>
+    <circle cx="1040" cy="294" r="13" fill="#ff8ad1"/><circle cx="1160" cy="300" r="13" fill="#9dff7c"/>
+    <circle cx="1280" cy="294" r="13" fill="#ffe14d"/><circle cx="1400" cy="272" r="13" fill="#7cf0ff"/>
+  </g>
+  <!-- rideaux -->
+  <path d="M-500 150 L0 150 H170 C 150 400 190 650 120 1000 H-500 Z" fill="url(#rideau)"/>
+  <path d="M2100 150 H1430 C 1450 400 1410 650 1480 1000 H2100 Z" fill="url(#rideau)"/>
+  <!-- étagère : les boîtes se posent sur le dessus (y = 690) -->
+  <g>
+    <rect x="330" y="700" width="40" height="160" rx="10" fill="#a8672f"/>
+    <rect x="1230" y="700" width="40" height="160" rx="10" fill="#a8672f"/>
+    <rect x="280" y="690" width="1040" height="50" rx="16" fill="url(#bois)"/>
+    <rect x="280" y="690" width="1040" height="14" rx="7" fill="#ffd29a"/>
+  </g>
+  <!-- comptoir devant -->
+  <g>
+    <rect x="-500" y="860" width="2600" height="140" fill="url(#comptoir)"/>
+    <rect x="-500" y="860" width="2600" height="22" fill="#fff0a8"/>
+    <g fill="#ff4d63" opacity="0.9">
+      <circle cx="200" cy="945" r="24"/><circle cx="500" cy="945" r="24"/><circle cx="800" cy="945" r="24"/>
+      <circle cx="1100" cy="945" r="24"/><circle cx="1400" cy="945" r="24"/>
+    </g>
+  </g>
+</svg>

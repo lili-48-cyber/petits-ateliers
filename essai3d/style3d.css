@@ -1,0 +1,44 @@
+/* Le style commun aux pages 3D (atelier, chamboule-tout, véhicules) */
+/* Police « bulle » Fredoka (licence libre OFL), gardée dans le jeu pour marcher sans Internet */
+    @font-face { font-family: 'Bulle'; src: url(polices/Fredoka-Bold.ttf) format('truetype'); font-weight: 700; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2433; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .mot {
+      position: fixed; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; z-index: 5;
+      font: 700 clamp(48px, 11vh, 120px) 'Bulle', "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
+      letter-spacing: 0.06em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 0.08em #2f5fb3; paint-order: stroke fill;
+      text-shadow: 0 6px 0 rgba(30, 40, 80, 0.25); opacity: 0; white-space: nowrap;
+    }
+    .mot.montre { animation: mot 2s ease-out forwards; }
+    @keyframes mot { 0% { opacity: 0; transform: translateX(-50%) scale(0.4); } 15% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+      25% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px); } }
+    #demarrer { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(20, 30, 50, 0.55); }
+    #demarrer img { width: 30vh; height: 30vh; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(0,0,0,0.35)); animation: respire 1.6s ease-in-out infinite; }
+    #chargement { position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%); color: #fff; font: 600 20px system-ui; z-index: 11; }
+    @keyframes respire { 50% { transform: scale(1.08); } }
+    .bouton3d { position: fixed; top: 2vh; z-index: 6; width: 14vh; height: 14vh; border: none; background: none; padding: 0; }
+    .bouton3d img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35)); transition: transform .15s; }
+    .bouton3d:active img { transform: scale(0.9); }
+    #retour { left: 2vh; }
+    #repeter { right: 2vh; }
+    /* Les noms posés sur les objets 3D (outils, objets, protections) */
+    .etiquette3d { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap;
+      font: 700 3.6vh 'Bulle', "Arial Rounded MT Bold", system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase;
+      color: #fff; -webkit-text-stroke: 0.22em var(--c, #2f5fb3); paint-order: stroke fill; text-shadow: 0 0.25vh 0 rgba(0,0,0,0.25);
+      transform: translate(-50%, -50%); transition: opacity .3s; }
+    .etiquette3d.cachee { opacity: 0; }
+    /* Réglage du son : petit bouton en bas à gauche, qui ouvre un panneau */
+    #son { position: fixed; left: 2vh; bottom: 2vh; z-index: 6; width: 9vh; height: 9vh; border: none; border-radius: 50%;
+      background: rgba(255,255,255,0.8); box-shadow: 0 4px 10px rgba(0,0,0,0.2); padding: 1.2vh; }
+    #son img, #muet img { width: 100%; height: 100%; object-fit: contain; }
+    .barre { position: absolute; inset: 0; display: none; }
+    .coupe .barre { display: block; }
+    .barre::after { content: ''; position: absolute; left: 10%; right: 10%; top: 46%; height: 10%; background: #ff4d5e; border-radius: 5px; transform: rotate(-45deg); box-shadow: 0 0 0 3px #fff; }
+    #panneau-son { position: fixed; left: 2vh; bottom: 13vh; z-index: 7; display: none; align-items: center; gap: 2.5vh;
+      background: rgba(255,255,255,0.95); border-radius: 4vh; padding: 2vh 3vh; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    #panneau-son.ouvert { display: flex; }
+    #muet { position: relative; width: 11vh; height: 11vh; border: none; background: none; padding: 0; }
+    #volume { -webkit-appearance: none; appearance: none; width: 34vh; height: 4vh; border-radius: 2vh;
+      background: linear-gradient(90deg, #7fd65a var(--v, 100%), #dfe5ee var(--v, 100%)); }
+    #volume::-webkit-slider-thumb { -webkit-appearance: none; width: 7vh; height: 7vh; border-radius: 50%; background: #2f7de1; border: 0.8vh solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.3); }
+    #volume::-moz-range-thumb { width: 6vh; height: 6vh; border-radius: 50%; background: #2f7de1; border: 0.8vh solid #fff; }

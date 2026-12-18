@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 0 2600 1000">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#d8f1ff"/>
+    </linearGradient>
+    <linearGradient id="route" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b707d"/><stop offset="1" stop-color="#565a66"/>
+    </linearGradient>
+    <g id="fen"><rect width="54" height="64" rx="12" fill="#dff4ff"/><rect width="54" height="22" rx="10" fill="#ffffff" opacity="0.6"/></g>
+  </defs>
+  <rect x="-500" width="2600" height="1000" fill="url(#ciel)"/>
+  <g fill="#ffffff" opacity="0.9">
+    <g transform="translate(260 120)"><ellipse cy="26" rx="100" ry="36"/><circle cx="-34" r="44"/><circle cx="34" cy="-8" r="56"/></g>
+    <g transform="translate(1250 90) scale(0.7)"><ellipse cy="26" rx="100" ry="36"/><circle cx="-34" r="44"/><circle cx="34" cy="-8" r="56"/></g>
+  </g>
+  <!-- immeubles du fond -->
+  <g opacity="0.45" fill="#9aa9d6">
+    <rect x="60" y="300" width="180" height="420" rx="18"/><rect x="520" y="260" width="160" height="460" rx="18"/>
+    <rect x="980" y="320" width="200" height="400" rx="18"/><rect x="1380" y="280" width="170" height="440" rx="18"/>
+  </g>
+  <!-- immeubles colorés -->
+  <g>
+    <rect x="0" y="380" width="300" height="360" rx="22" fill="#ff8a7a"/>
+    <use href="#fen" x="40" y="430"/><use href="#fen" x="120" y="430"/><use href="#fen" x="200" y="430"/>
+    <use href="#fen" x="40" y="530"/><use href="#fen" x="120" y="530"/><use href="#fen" x="200" y="530"/>
+    <rect x="310" y="300" width="260" height="440" rx="22" fill="#ffd166"/>
+    <use href="#fen" x="345" y="350"/><use href="#fen" x="413" y="350"/><use href="#fen" x="481" y="350"/>
+    <use href="#fen" x="345" y="450"/><use href="#fen" x="413" y="450"/><use href="#fen" x="481" y="450"/>
+    <use href="#fen" x="345" y="550"/><use href="#fen" x="413" y="550"/><use href="#fen" x="481" y="550"/>
+    <rect x="580" y="420" width="300" height="320" rx="22" fill="#7ab8ff"/>
+    <use href="#fen" x="620" y="470"/><use href="#fen" x="700" y="470"/><use href="#fen" x="780" y="470"/>
+    <rect x="890" y="340" width="280" height="400" rx="22" fill="#a98bff"/>
+    <use href="#fen" x="925" y="390"/><use href="#fen" x="1000" y="390"/><use href="#fen" x="1075" y="390"/>
+    <use href="#fen" x="925" y="490"/><use href="#fen" x="1000" y="490"/><use href="#fen" x="1075" y="490"/>
+    <rect x="1180" y="400" width="420" height="340" rx="22" fill="#7fdba0"/>
+    <use href="#fen" x="1230" y="450"/><use href="#fen" x="1320" y="450"/><use href="#fen" x="1410" y="450"/><use href="#fen" x="1500" y="450"/>
+    <!-- portes -->
+    <g fill="#8a5a3a"><rect x="120" y="640" width="60" height="100" rx="16"/><rect x="410" y="640" width="60" height="100" rx="16"/>
+      <rect x="700" y="640" width="60" height="100" rx="16"/><rect x="1000" y="640" width="60" height="100" rx="16"/><rect x="1360" y="640" width="60" height="100" rx="16"/></g>
+  </g>
+  <!-- immeubles des côtés (écrans larges) -->
+  <g>
+    <rect x="-480" y="360" width="230" height="380" rx="22" fill="#7fdba0"/>
+    <use href="#fen" x="-450" y="410"/><use href="#fen" x="-380" y="410"/><use href="#fen" x="-310" y="410"/>
+    <use href="#fen" x="-450" y="510"/><use href="#fen" x="-380" y="510"/><use href="#fen" x="-310" y="510"/>
+    <rect x="-240" y="420" width="230" height="320" rx="22" fill="#a98bff"/>
+    <use href="#fen" x="-205" y="470"/><use href="#fen" x="-135" y="470"/><use href="#fen" x="-65" y="470"/>
+    <rect x="1610" y="320" width="240" height="420" rx="22" fill="#ff8a7a"/>
+    <use href="#fen" x="1645" y="370"/><use href="#fen" x="1715" y="370"/><use href="#fen" x="1785" y="370"/>
+    <use href="#fen" x="1645" y="470"/><use href="#fen" x="1715" y="470"/><use href="#fen" x="1785" y="470"/>
+    <rect x="1860" y="400" width="230" height="340" rx="22" fill="#ffd166"/>
+    <use href="#fen" x="1895" y="450"/><use href="#fen" x="1965" y="450"/><use href="#fen" x="2035" y="450"/>
+    <g fill="#8a5a3a"><rect x="-395" y="640" width="60" height="100" rx="16"/><rect x="-155" y="640" width="60" height="100" rx="16"/>
+      <rect x="1700" y="640" width="60" height="100" rx="16"/><rect x="1945" y="640" width="60" height="100" rx="16"/></g>
+  </g>
+  <!-- trottoir -->
+  <rect x="-500" y="740" width="2600" height="60" fill="#d6dae3"/>
+  <rect x="-500" y="740" width="2600" height="12" fill="#eef0f5"/>
+  <!-- route -->
+  <rect x="-500" y="800" width="2600" height="200" fill="url(#route)"/>
+  <g fill="#ffffff"><rect x="40" y="895" width="110" height="12" rx="6"/><rect x="260" y="895" width="110" height="12" rx="6"/>
+    <rect x="1240" y="895" width="110" height="12" rx="6"/><rect x="1460" y="895" width="110" height="12" rx="6"/></g>
+  <!-- passage piéton -->
+  <g fill="#ffffff">
+    <rect x="560" y="815" width="480" height="24" rx="8"/><rect x="560" y="860" width="480" height="24" rx="8"/>
+    <rect x="560" y="905" width="480" height="24" rx="8"/><rect x="560" y="950" width="480" height="24" rx="8"/>
+  </g>
+</svg>
