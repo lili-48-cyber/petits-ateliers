@@ -66,7 +66,14 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
     return { x: c.x - largeur / 2, y: c.y - largeur * 9 / 32, w: largeur, h: largeur * 9 / 16 };
   }
 
-  return { l, h, sol, versImage, echelle, appliquerVue, allerPlan, rectAutour, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
+  /** Fond uni (couleur) à la place de l'image, pour une scène sans distraction ; null : l'image revient. */
+  function uni(couleur) {
+    fond.style.transition = 'background-color .6s';
+    fond.style.backgroundImage = couleur ? 'none' : `url(${url})`;
+    if (couleur) fond.style.backgroundColor = couleur; else fond.style.removeProperty('background-color');
+  }
+
+  return { l, h, sol, versImage, echelle, appliquerVue, allerPlan, rectAutour, uni, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
 }
 
 /** Une ombre douce sous un objet (une tache sombre, bien moins coûteuse que de vraies ombres). */

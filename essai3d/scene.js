@@ -15,7 +15,7 @@ const D = decorPeint({ url: 'fonds/atelier.jpg', l: 1672, h: 941, fov: 13.7, pos
 /** Les plans de caméra deviennent des zooms sur l'image : plus la caméra était près de sa cible, plus on zoome. */
 function allerPlan(plan, duree = 1600) {
   if (plan.x !== undefined) return D.allerPlan(plan, duree);
-  const largeur = Math.min(D.l, Math.max(460, plan.pos.distanceTo(plan.cible) * 560));
+  const largeur = Math.min(D.l, Math.max(720, plan.pos.distanceTo(plan.cible) * 820));
   return D.allerPlan(largeur >= D.l * 0.98 ? D.TOUT : D.rectAutour(plan.cible, largeur), duree);
 }
 const PLANS = { large: D.TOUT };
@@ -428,6 +428,8 @@ async function degager(oui) {
 }
 
 /** Où chaque outil est accroché sur le panneau. */
+/** Au mur, les outils et les protections sont plus petits : on les voit « au fond », derrière l'établi. */
+const TAILLE_MUR = 0.72;
 function accrocher(o, cle, duree = 0) {
   const places = {
     marteau: [new THREE.Vector3(-0.98, 1.78, -2.4), quat(0, 0, 0)],
@@ -439,13 +441,13 @@ function accrocher(o, cle, duree = 0) {
   const p = p0.clone();
   {  // on recule l'outil juste devant le panneau (calcul fait sur une copie de sa position)
     const pos0 = o.pivot.position.clone(), q0 = o.pivot.quaternion.clone(), s0 = o.pivot.scale.x;
-    o.pivot.position.copy(p0); o.pivot.quaternion.copy(q); o.pivot.scale.setScalar(1);
+    o.pivot.position.copy(p0); o.pivot.quaternion.copy(q); o.pivot.scale.setScalar(TAILLE_MUR);
     const b = new THREE.Box3().setFromObject(o.pivot);
     p.z += -2.476 - b.min.z;
     o.pivot.position.copy(pos0); o.pivot.quaternion.copy(q0); o.pivot.scale.setScalar(s0);
   }
-  if (!duree) { o.pivot.position.copy(p); o.pivot.quaternion.copy(q); o.pivot.scale.setScalar(1); return Promise.resolve(); }
-  retailler(o, 1, duree);
+  if (!duree) { o.pivot.position.copy(p); o.pivot.quaternion.copy(q); o.pivot.scale.setScalar(TAILLE_MUR); return Promise.resolve(); }
+  retailler(o, TAILLE_MUR, duree);
   return voler(o.pivot, p, q, duree, 0.4);
 }
 
@@ -508,7 +510,7 @@ async function demarrer() {
   modeleClou = gClou.scene; modeleVis = gVis.scene; modeleVisTorx = gTorx.scene;
   modeleLunettes = gLunettes; modeleCasque = gCasque; modeleGant = gGant;
   Object.entries(outils).forEach(([cle, o]) => accrocher(o, cle));
-  const auPanneau = o => () => o.pivot.position.z < -2.2 && o.pivot.visible;
+  const auPanneau = o => () => nomsOutils && o.pivot.position.z < -2.2 && o.pivot.visible;
   etiquette('Marteau', outils.marteau.pivot, [0, -0.55, 0.05], { couleur: '#8a4b2a', visible: auPanneau(outils.marteau) });
   etiquette('Tournevis', outils.rouge.pivot, [0, -0.07, 0.05], { couleur: '#e2474f', visible: auPanneau(outils.rouge) });
   etiquette('Tournevis', outils.bleu.pivot, [0, -0.07, 0.05], { couleur: '#2f7de1', visible: auPanneau(outils.bleu) });
@@ -534,9 +536,11 @@ async function demarrer() {
     if (raccourci) objet.monter(); else await objet.partie();
     objetEnCours = null;
     fixations.forEach(f => objet.groupe.attach(f));      // les clous et les vis bougent avec l'objet
+    const nomFini = etiquette(objet.mot, objet.groupe, [0, -0.08, 0.35], { couleur: { nichoir: '#a0662e', bateau: '#2f86e8', voiture: '#e2474f' }[objet.nom] });
     if (raccourci !== '#ranger' && raccourci !== '#secu') { await objet.fin(); await attendre(1500); }
+    nomFini.enlever();
     if (raccourci !== '#secu' && raccourci !== '#fin') await ranger(objet);
-    if (raccourci !== '#fin') await jeuSecurite();
+    if (raccourci !== '#fin') { objet.groupe.visible = false; await jeuSecurite(); }   // (l'objet fini se cache pendant le jeu de sécurité)
     await attendre(1500);
     fixations.splice(0).forEach(f => f.removeFromParent());
     oiseau.visible = false;
@@ -589,8 +593,10 @@ async function poserPieces(meshes, o) {
 }
 
 /** Étape « choisir le bon outil » : l'aide monte en 3 temps si l'enfant se trompe. */
+let nomsOutils = false;   // les noms des outils ne s'affichent que pendant le choix de l'outil
 async function choisirOutil(bonCle, action, typeVis) {
   await Promise.all([allerPlan(PLANS.large, 1300), degager(true)]);
+  nomsOutils = true;
   const bon = outils[bonCle];
   const nomBon = OUTILS[bonCle].nom || bonCle;
   const quoi = action === 'visser' ? `visser_${typeVis}` : action;
@@ -614,6 +620,7 @@ async function choisirOutil(bonCle, action, typeVis) {
   sons.succes();
   montrerMot(OUTILS[bonCle].mot);
   dire(`m1_bon_${nomBon}`);
+  nomsOutils = false;
   await degager(false);
   return bon;
 }
@@ -673,7 +680,7 @@ function installerHeros() {
     { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: mur(1530, 265, -2.32).toArray() },
     { nom: 'gants', mot: 'Gants', objet: gants, depart: mur(1500, 405, -2.4).toArray(), gants: [gantG, gantD] },
   ];
-  protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => p.objet.parent === scene && p.objet.children.length > 0 }); });
+  protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => nomsProtections && p.objet.parent === scene && p.objet.children.length > 0 }); });
 }
 
 /** Où va chaque protection sur l'enfant (dans le repère de l'enfant). */
@@ -696,12 +703,14 @@ function mettreGants(t, gants) {
   });
 }
 
+let nomsProtections = false;
 /** Écran 2.2 : l'enfant met ses lunettes, son casque et ses gants. */
 async function mettreProtections() {
   protections.forEach(p => {
     if (p.gants) { p.gants.forEach((g, i) => { p.objet.add(g); g.position.set(i ? 0.09 : -0.09, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(i ? 1 : -1, 1, 1); }); }
-    scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(1);
+    scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(TAILLE_MUR);
   });
+  nomsProtections = true;
   await allerPlan(D.rectAutour(new THREE.Vector3(1.3, 1.55, -1.6), 820), 1500);   // le tableau vert et l'enfant
   protections.forEach(p => briller(p.objet, true));
   dire('m1_proteger');
@@ -715,16 +724,17 @@ async function mettreProtections() {
     if (p.gants) {
       // les gants volent vers les mains, puis chacun se met au bout d'un bras
       const mains = heros.groupe.localToWorld(new THREE.Vector3(0, 0.35, 0.1));
-      await voler(p.objet, mains, heros.groupe.quaternion.clone(), 900, 0.3);
+      await Promise.all([voler(p.objet, mains, heros.groupe.quaternion.clone(), 900, 0.3), animer(900, e => p.objet.scale.setScalar(TAILLE_MUR + (1 - TAILLE_MUR) * e))]);
       mettreGants(heros, p.gants);
     } else {
       const cible = heros.groupe.localToWorld(placeSurHeros(heros, p.nom));
-      await voler(p.objet, cible, heros.groupe.quaternion.clone(), 900, 0.3);
+      await Promise.all([voler(p.objet, cible, heros.groupe.quaternion.clone(), 900, 0.3), animer(900, e => p.objet.scale.setScalar(TAILLE_MUR + (1 - TAILLE_MUR) * e))]);
       heros.os.attach(p.objet);                        // accroché à la tête : il suit les mouvements de l'enfant
     }
     heros.jouer('emote-yes', { fois: true });
     await dire(`m1_${p.nom}`);
   }
+  nomsProtections = false;
   sons.etoile();
   lancerConfettis(heros.groupe.localToWorld(new THREE.Vector3(0, 1.1, 0)));
   heros.jouer('jump', { fois: true });
@@ -923,6 +933,10 @@ function petitePerceuse(branchee) {
 /** Écran 2.5 : 3 questions ; on touche la scène où l'on fait bien attention. */
 async function jeuSecurite() {
   oiseau.visible = false;                       // l'oiseau du nichoir s'en va (il cachait les petites scènes)
+  // un fond uni et rien d'autre que les deux petites scènes : plus facile à comprendre pour un enfant de 3 ans
+  const caches = [heros.groupe, prise, fiche, cable, ...Object.values(outils).map(o => o.pivot)].filter(o => o?.visible);
+  caches.forEach(o => { o.visible = false; });
+  D.uni('#dcefff');
   await allerPlan({ pos: new THREE.Vector3(0.05, 1.75, -0.05), cible: new THREE.Vector3(0.05, 1.25, -1.4) }, 1400);
   caisse.visible = false;
   await dire('m1_secu_intro');
@@ -956,6 +970,8 @@ async function jeuSecurite() {
   montrerMot('Bravo !');
   lancerConfettis(new THREE.Vector3(0.05, 1.6, -1.3));
   await dire('m1_secu_fin');
+  D.uni(null);
+  caches.forEach(o => { o.visible = true; });
 }
 
 // ------------------------------------------------------------------ les gestes des outils
@@ -1112,7 +1128,7 @@ async function verifierTout() {
   for (const o of objets) {
     o.groupe.position.copy(CENTRE); o.groupe.scale.setScalar(ECHELLE_NICHOIR);
     o.remettre(); o.poser('depart');
-    protections.forEach(p => { scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(1); });
+    protections.forEach(p => { scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(TAILLE_MUR); });
     const pieces = o.pieces.map((p, k) => [`${o.nom} pièce ${k + 1}`, p.m]);
     const cache = o.pieces.map(p => p.m);
     const reste = ['corps du ' + o.nom, o.groupe];

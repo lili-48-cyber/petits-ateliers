@@ -1,6 +1,6 @@
 // Fichier généré par outils/maj-sw.py — ne pas modifier à la main.
 // Garde tout le jeu sur la tablette pour qu'il marche sans Internet.
-const VERSION = 'petits-ateliers-e462a75be7';
+const VERSION = 'petits-ateliers-1b2f62c711';
 const FICHIERS = [
  "./",
  "CREDITS.md",
