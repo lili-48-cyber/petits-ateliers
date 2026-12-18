@@ -9,11 +9,18 @@ import { etat, sauver } from '../js/etat.js';
 
 // ------------------------------------------------------------------ moteur
 
-const rendu = new THREE.WebGLRenderer({ antialias: true });
-rendu.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+// Sur tablette (écran tactile), ou avec page.html#leger pour essayer sur l'ordinateur : un rendu plus léger.
+const LEGER = matchMedia('(pointer: coarse)').matches || location.hash.includes('leger');
+/** Taille des cartes d'ombre : plus petite sur tablette. */
+const OMBRE = LEGER ? 1024 : 2048;
+const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// la finesse de l'image : au plus 1 pixel calculé par pixel d'écran sur tablette ; elle baisse toute seule si ça rame
+const RATIO_MAX = Math.min(window.devicePixelRatio, LEGER ? 1 : 1.75);
+let ratio = RATIO_MAX;
+rendu.setPixelRatio(ratio);
 rendu.setSize(innerWidth, innerHeight);
 rendu.shadowMap.enabled = true;
-rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+rendu.shadowMap.type = LEGER ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 rendu.toneMapping = THREE.NeutralToneMapping;   // garde les couleurs vives
 rendu.toneMappingExposure = 1.0;
 document.body.appendChild(rendu.domElement);
@@ -79,7 +86,7 @@ function matiere(nom, { repete = 1, couleur = '#ffffff', rugosite = null, vernis
     const t = chargeurTex.load(`essai3d/textures/${nom}_${suffixe}.jpg`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repete, repete);
-    t.anisotropy = 8;
+    t.anisotropy = LEGER ? 2 : 8;
     if (suffixe === 'diff') t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
@@ -135,6 +142,7 @@ scene.add(confettis);
 const tmp = new THREE.Object3D();
 
 function lancerConfettis(centre) {
+  confettisActifs = true;
   etatConf.forEach(c => {
     c.p.copy(centre);
     const a = Math.random() * Math.PI * 2, f = 1.2 + Math.random() * 1.8;
@@ -144,8 +152,12 @@ function lancerConfettis(centre) {
   });
 }
 
+let confettisActifs = false;
 function majConfettis(dt) {
+  if (!confettisActifs) return;            // rien à faire quand il n'y a pas de confettis
+  let encore = false;
   etatConf.forEach((c, i) => {
+    if (c.vie > 0) encore = true;
     if (c.vie > 0) {
       c.v.y -= 3.2 * dt; c.v.multiplyScalar(1 - 1.4 * dt);
       c.p.addScaledVector(c.v, dt);
@@ -159,6 +171,7 @@ function majConfettis(dt) {
     confettis.setMatrixAt(i, tmp.matrix);
   });
   confettis.instanceMatrix.needsUpdate = true;
+  confettisActifs = encore;
 }
 
 // ------------------------------------------------------------------ toucher tolérant
@@ -219,9 +232,51 @@ const horloge = new THREE.Clock();
 const brillants = new Set();   // matières qui pulsent pour dire « touche-moi »
 /** Ce que chaque monde veut faire à chaque image (dt en secondes). */
 const aChaqueImage = [];
+// --- tablette : matières plus simples (le vernis « clearcoat » coûte cher) et finesse qui s'adapte ---
+const simplifiees = new Map();
+function simplifier(m0) {
+  if (!m0?.isMeshPhysicalMaterial) return m0;
+  if (!simplifiees.has(m0)) {
+    const m = new THREE.MeshStandardMaterial();
+    for (const k of ['color', 'map', 'normalMap', 'normalScale', 'roughnessMap', 'roughness', 'metalness', 'metalnessMap', 'emissive',
+      'emissiveIntensity', 'emissiveMap', 'alphaMap', 'transparent', 'opacity', 'depthWrite', 'side', 'flatShading', 'envMapIntensity', 'name']) {
+      if (m0[k] === undefined) continue;
+      if (m0[k]?.isColor || m0[k]?.isVector2) m[k].copy(m0[k]); else m[k] = m0[k];
+    }
+    // le vernis rendait l'objet brillant : on garde un peu de cet éclat en le rendant un peu plus lisse
+    if (m0.clearcoat > 0.3) m.roughness = Math.min(m.roughness, 0.3);
+    m.userData = { ...m0.userData };
+    simplifiees.set(m0, m);
+  }
+  return simplifiees.get(m0);
+}
+function simplifierScene() {
+  scene.traverse(o => {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    if (o.userData.matOrig) return;                // un objet qui brille : on le simplifiera quand il aura fini
+    if (Array.isArray(o.material)) o.material = o.material.map(simplifier); else o.material = simplifier(o.material);
+  });
+}
+let images = 0, depuis = performance.now(), dernierTour = 0;
+function adapterFinesse() {
+  images++;
+  const now = performance.now();
+  if (now - depuis < 2000) return;
+  const fps = images * 1000 / (now - depuis);
+  images = 0; depuis = now;
+  if (document.hidden) return;
+  // trop lent : on calcule moins de pixels ; très fluide : on remonte doucement
+  const avant = ratio;
+  if (fps < 40) ratio = Math.max(0.55, ratio * 0.85);
+  else if (fps > 56) ratio = Math.min(RATIO_MAX, ratio * 1.08);
+  if (Math.abs(ratio - avant) > 0.01) rendu.setPixelRatio(ratio);
+}
+
 function boucle() {
   const dt = Math.min(horloge.getDelta(), 0.05);
   const t = horloge.elapsedTime;
+  if (LEGER && ++dernierTour % 30 === 0) simplifierScene();   // les objets ajoutés en cours de jeu aussi
+  adapterFinesse();
   // la caméra « respire » un tout petit peu : la scène paraît vivante
   camera.position.y += Math.sin(t * 0.8) * 0.0004;
   brillants.forEach(m => { m.emissiveIntensity = 0.35 + 0.35 * Math.sin(t * 5); });
@@ -426,5 +481,5 @@ function eclairageHDRI(url = 'essai3d/textures/artist_workshop_1k.hdr', intensit
 }
 
 export {
-  THREE, ESSAI_AUTO, surInactivite, rendu, scene, camera, ajusterCamera, vise, attendre, douce, animer, allerPlan, montrerMot, matiere, boite, embellir, charger, lancerConfettis, ajouterCible, etiquette, horloge, brillants, aChaqueImage, boucle, briller, voler, quat, aideInactivite, attendreToucher, chargerHeros, melangeurs, creerHeros, preparerModele, eclairageHDRI,
+  THREE, LEGER, OMBRE, ESSAI_AUTO, surInactivite, rendu, scene, camera, ajusterCamera, vise, attendre, douce, animer, allerPlan, montrerMot, matiere, boite, embellir, charger, lancerConfettis, ajouterCible, etiquette, horloge, brillants, aChaqueImage, boucle, briller, voler, quat, aideInactivite, attendreToucher, chargerHeros, melangeurs, creerHeros, preparerModele, eclairageHDRI,
 };

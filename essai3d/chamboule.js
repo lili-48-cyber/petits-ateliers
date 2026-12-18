@@ -5,6 +5,7 @@
 import {
   THREE, surInactivite, rendu, scene, camera, vise, attendre, animer, allerPlan, montrerMot, matiere, boite,
   lancerConfettis, aChaqueImage, boucle, eclairageHDRI,
+  LEGER, OMBRE,
 } from './moteur.js';
 import { sons, debloquer, jouerMusique } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
@@ -24,7 +25,7 @@ function toile(l, h, dessin) {
   dessin(c.getContext('2d'), l, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = LEGER ? 2 : 8;
   return t;
 }
 const laque = (couleur, extra = {}) => new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.1, ...extra });
@@ -36,7 +37,7 @@ function construireStand() {
   soleil.position.set(1.2, 5, 2.5);
   soleil.target.position.set(0, 1, -2.4);
   soleil.castShadow = true;
-  soleil.shadow.mapSize.set(2048, 2048);
+  soleil.shadow.mapSize.set(OMBRE, OMBRE);
   Object.assign(soleil.shadow.camera, { left: -2.5, right: 2.5, top: 3, bottom: -3, near: 0.5, far: 12 });
   soleil.shadow.bias = -0.0004;
   soleil.shadow.radius = 4;

@@ -2,6 +2,7 @@
 // poser les pièces, choisir le bon outil, clouer / visser / percer. À la fin, l'objet prend vie.
 import {
   THREE, rendu, scene, camera, ajusterCamera, vise, attendre, douce, animer, allerPlan, montrerMot, matiere, boite, embellir, charger, lancerConfettis, ajouterCible, etiquette, brillants, aChaqueImage, boucle, briller, voler, quat, attendreToucher, chargerHeros, melangeurs, creerHeros, preparerModele, eclairageHDRI,
+  LEGER, OMBRE,
 } from './moteur.js';
 import { sons, debloquer } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
@@ -24,7 +25,7 @@ function construirePiece() {
   soleil.position.set(-3, 4.5, 1.5);
   soleil.target.position.set(0, 1, -1.6);
   soleil.castShadow = true;
-  soleil.shadow.mapSize.set(2048, 2048);
+  soleil.shadow.mapSize.set(OMBRE, OMBRE);
   Object.assign(soleil.shadow.camera, { left: -3, right: 3, top: 3, bottom: -2, near: 0.5, far: 12 });
   soleil.shadow.bias = -0.0004;
   soleil.shadow.radius = 4;
@@ -35,7 +36,7 @@ function construirePiece() {
   const lampe = new THREE.SpotLight('#ffe7c2', 28, 6, Math.PI / 4.2, 0.7, 1.6);
   lampe.position.set(0.1, 3.3, -1.3);
   lampe.target.position.set(0.05, 1.0, -1.5);
-  lampe.castShadow = true;
+  lampe.castShadow = !LEGER;          // sur tablette : une seule lumière fait des ombres
   lampe.shadow.mapSize.set(1024, 1024);
   lampe.shadow.bias = -0.0005;
   lampe.shadow.radius = 6;
