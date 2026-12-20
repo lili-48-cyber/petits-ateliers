@@ -75,17 +75,17 @@ body.sur-accueil #btn-maison { display: none; }
 .fond-accueil { position: absolute; top: 0; left: calc(-1 * var(--marge, 0px)); width: calc(1600px + 2 * var(--marge, 0px)); height: 1000px; object-fit: cover; }
 /* Accueil : les 3 mondes */
 .monde {
-  position: absolute; width: 280px; height: 280px; border-radius: 50%;
+  position: absolute; width: 230px; height: 230px; border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff); border: 8px solid #ffffff;
   box-shadow: 0 18px 40px var(--ombre);
   animation: flotte 3s ease-in-out infinite;
 }
 .monde:nth-child(3) { animation-delay: -1s; }
 .monde:nth-child(4) { animation-delay: -2s; }
-.monde img { position: absolute; width: 150px; height: 150px; }
-.monde img.a { left: 26px; top: 40px; transform: rotate(-12deg); }
-.monde img.b { right: 26px; top: 70px; transform: rotate(10deg); }
-.monde .mot { left: 50%; bottom: -34px; font-size: 40px; -webkit-text-stroke-width: 8px; white-space: nowrap; }
+.monde img { position: absolute; width: 124px; height: 124px; }
+.monde img.a { left: 20px; top: 32px; transform: rotate(-12deg); }
+.monde img.b { right: 20px; top: 58px; transform: rotate(10deg); }
+.monde .mot { left: 50%; bottom: -40px; font-size: 32px; -webkit-text-stroke-width: 8px; white-space: nowrap; }
 @keyframes flotte { 50% { transform: translateY(-14px); } }
 
 /* Mots d'habillage : capitales (lettres bâtons, comme en petite section), jamais nécessaires pour jouer */

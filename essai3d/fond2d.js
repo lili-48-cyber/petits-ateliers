@@ -4,6 +4,9 @@
 // La page doit avoir <body data-fond="2d"> et un <div id="fond">.
 import { THREE, camera, vise, animer, aChaqueImage } from './moteur.js';
 
+// Une page peut avoir plusieurs décors (par exemple une vue large et un gros plan) : un seul est « actif » à la fois.
+let actif = null, couleurUnie = null;
+
 export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3(), plan = 0 }) {
   const camBase = new THREE.PerspectiveCamera(fov, l / h, 0.05, 400);
   const POS = pos.clone();
@@ -16,6 +19,13 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
     rayon.setFromCamera(new THREE.Vector2(px / l * 2 - 1, -(py / h * 2 - 1)), camBase);
     const p = new THREE.Vector3();
     rayon.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), p);
+    return p;
+  }
+  /** Le point 3D sous un pixel de l'image, sur un plan vertical z (un mur). */
+  function surMur(px, py, z) {
+    rayon.setFromCamera(new THREE.Vector2(px / l * 2 - 1, -(py / h * 2 - 1)), camBase);
+    const p = new THREE.Vector3();
+    rayon.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), p);
     return p;
   }
   /** Le pixel de l'image où se trouve un point 3D. */
@@ -32,9 +42,9 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
 
   // --- ce qu'on voit : un rectangle de l'image (zoom), qui remplit l'écran ; la 3D suit exactement ---
   const fond = document.getElementById('fond');
-  fond.style.backgroundImage = `url(${url})`;
   const vue = { x: 0, y: 0, w: l, h }; let flou = 0;
   function appliquerVue() {
+    if (actif !== moi) return;
     const W = innerWidth, H = innerHeight;
     const s = Math.max(W / vue.w, H / vue.h);
     const pleineL = l * s, pleineH = h * s;
@@ -49,7 +59,15 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
   }
   addEventListener('resize', appliquerVue);
   // la caméra reste exactement à sa place (pas de « respiration ») : sinon la 3D glisserait sur l'image
-  aChaqueImage.push(() => { camera.position.copy(POS); vise.copy(cible); });
+  aChaqueImage.push(() => { if (actif === moi) { camera.position.copy(POS); vise.copy(cible); } });
+  /** Ce décor devient celui qu'on voit (son image, sa caméra). */
+  function activer() {
+    if (actif === moi) return;
+    actif = moi;
+    if (!couleurUnie) fond.style.backgroundImage = `url(${url})`;
+    camera.position.copy(POS); vise.copy(cible); camera.lookAt(vise);
+    appliquerVue();
+  }
 
   /** Va doucement vers un rectangle de l'image ; flou : le fond devient flou (gros plan). */
   function allerPlan(rect, duree = 1200, { flou: f = 0 } = {}) {
@@ -68,12 +86,15 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
 
   /** Fond uni (couleur) à la place de l'image, pour une scène sans distraction ; null : l'image revient. */
   function uni(couleur) {
+    couleurUnie = couleur;
     fond.style.transition = 'background-color .6s';
-    fond.style.backgroundImage = couleur ? 'none' : `url(${url})`;
+    fond.style.backgroundImage = couleur ? 'none' : `url(${actif?.url || url})`;
     if (couleur) fond.style.backgroundColor = couleur; else fond.style.removeProperty('background-color');
   }
 
-  return { l, h, sol, versImage, echelle, appliquerVue, allerPlan, rectAutour, uni, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
+  const moi = { url, l, h, sol, surMur, versImage, echelle, appliquerVue, allerPlan, rectAutour, uni, activer, actif: () => actif === moi, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
+  if (!actif) { actif = moi; fond.style.backgroundImage = `url(${url})`; }   // le premier décor créé est celui qu'on voit
+  return moi;
 }
 
 /** Une ombre douce sous un objet (une tache sombre, bien moins coûteuse que de vraies ombres). */

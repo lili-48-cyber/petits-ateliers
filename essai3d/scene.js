@@ -11,22 +11,42 @@ import { etat, sauver } from '../js/etat.js';
 
 // Le décor est une image peinte (fonds/atelier.jpg). La caméra 3D est calée sur l'établi peint :
 // le dessus de l'établi est à y = 1,06 ; le panneau à outils et le tableau vert sont sur le mur (z = -2,5).
-const D = decorPeint({ url: 'fonds/atelier.jpg', l: 1672, h: 941, fov: 13.7, pos: new THREE.Vector3(0, 2.17, 7.73), cible: new THREE.Vector3(0, 1.385, -2.0), plan: 1.06 });
-/** Les plans de caméra deviennent des zooms sur l'image : plus la caméra était près de sa cible, plus on zoome. */
+// (calage : établi de 3,4 m de large, dessus à y = 1,06 ; bord avant à la ligne 660 de l'image, bord arrière à 598)
+const D = decorPeint({ url: 'fonds/atelier.jpg', l: 1792, h: 1008, fov: 21.3, pos: new THREE.Vector3(0.72, 2.195, 6.2), cible: new THREE.Vector3(0.72, 1.385, -2.0), plan: 1.06 });
+// Le gros plan de l'établi (fonds/atelier-etabli.jpg), pendant la construction : même établi, vu de plus près et d'en haut
+// (calage : bord avant du dessus à la ligne 780 de l'image, bord arrière à 592).
+const D2 = decorPeint({ url: 'fonds/atelier-etabli.jpg', l: 1792, h: 1008, fov: 27.4, pos: new THREE.Vector3(0, 2.64, 3.06), cible: new THREE.Vector3(0, 1.36, -2.0), plan: 1.06 });
+/** Les plans de caméra deviennent des zooms sur l'image : plus la caméra était près de sa cible, plus on zoome.
+ *  Vue d'ensemble : l'image large ; vue rapprochée : l'image du gros plan de l'établi. */
 function allerPlan(plan, duree = 1600) {
-  if (plan.x !== undefined) return D.allerPlan(plan, duree);
+  if (plan.x !== undefined) { versDecor(D); return D.allerPlan(plan, duree); }
   const largeur = Math.min(D.l, Math.max(720, plan.pos.distanceTo(plan.cible) * 820));
-  return D.allerPlan(largeur >= D.l * 0.98 ? D.TOUT : D.rectAutour(plan.cible, largeur), duree);
+  if (largeur >= D.l * 0.98) { versDecor(D); return D.allerPlan(D.TOUT, duree); }
+  versDecor(D2);
+  const l2 = largeur * 1.37;                 // le gros plan montre l'établi environ 1,37 fois plus grand
+  return D2.allerPlan(l2 >= D2.l * 0.9 ? D2.TOUT : D2.rectAutour(plan.cible, l2), duree);
+}
+// en gros plan, les outils encore accrochés au mur ne se voient pas (celui qui travaille, oui)
+aChaqueImage.push(() => {
+  if (!outils) return;
+  const pres = D2.actif();
+  Object.values(outils).forEach(o => {
+    if (pres && o.pivot.visible && o.pivot.position.z < -2.2) { o.pivot.visible = false; o.cacheGrosPlan = true; }
+    else if (o.cacheGrosPlan && (!pres || o.pivot.position.z > -2.2)) { o.pivot.visible = true; o.cacheGrosPlan = false; }
+  });
+});
+/** Passe d'une image à l'autre ; en gros plan, ce qui est accroché au mur (outils, protections, l'enfant) se cache. */
+function versDecor(d) {
+  if (d.actif()) return;
+  d.activer();
+  const loin = d === D;
+  heros?.groupe && (heros.groupe.visible = loin);
+  protections?.forEach(p => { if (p.objet.parent === scene) p.objet.visible = loin; });
+  if (prise) prise.visible = loin;
 }
 const PLANS = { large: D.TOUT };
 /** Un point du mur (z = -2,5) sous un pixel de l'image. */
-function mur(px, py, z = -2.5) {
-  const r = new THREE.Raycaster();
-  r.setFromCamera(new THREE.Vector2(px / D.l * 2 - 1, -(py / D.h * 2 - 1)), (() => { const c = new THREE.PerspectiveCamera(13.7, D.l / D.h, 0.05, 400); c.position.copy(D.position()); c.lookAt(0, 1.385, -2.0); c.updateMatrixWorld(true); return c; })());
-  const p = new THREE.Vector3();
-  r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), p);
-  return p;
-}
+const mur = (px, py, z = -2.5) => D.surMur(px, py, z);
 
 // ------------------------------------------------------------------ la pièce
 
@@ -432,10 +452,10 @@ async function degager(oui) {
 const TAILLE_MUR = 0.72;
 function accrocher(o, cle, duree = 0) {
   const places = {
-    marteau: [new THREE.Vector3(-0.98, 1.78, -2.4), quat(0, 0, 0)],
-    rouge: [new THREE.Vector3(-0.32, 1.36, -2.4), quat(0, 0, -Math.PI / 2)],   // (la position est celle de la pointe, en bas)
-    bleu: [new THREE.Vector3(0.18, 1.36, -2.4), quat(0, 0, -Math.PI / 2)],
-    perceuse: [new THREE.Vector3(1.02, 1.9, -2.35), quat(0, 0, 0)],
+    marteau: [new THREE.Vector3(-0.68, 1.92, -2.4), quat(0, 0, 0)],
+    rouge: [new THREE.Vector3(-0.1, 1.48, -2.4), quat(0, 0, -Math.PI / 2)],   // (la position est celle de la pointe, en bas)
+    bleu: [new THREE.Vector3(0.54, 1.48, -2.4), quat(0, 0, -Math.PI / 2)],
+    perceuse: [new THREE.Vector3(1.36, 2.02, -2.35), quat(0, 0, 0)],
   };
   const [p0, q] = places[cle];
   const p = p0.clone();
@@ -662,9 +682,11 @@ function finBravo(o, phrase) {
 
 let modeleLunettes, modeleCasque, modeleGant;
 let heros, protections;
-const POS_HEROS = new THREE.Vector3(1.35, 0.35, -0.5);    // devant le bout droit de l'établi (on voit sa tête et ses épaules)
+const POS_HEROS = new THREE.Vector3(2.12, 0.3, -0.7);     // à droite de l'établi, sur un petit marchepied (la place libre de l'image)
 
 function installerHeros() {
+  const marche = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.4), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.7 }));
+  marche.position.set(POS_HEROS.x, 0.15, POS_HEROS.z); marche.castShadow = marche.receiveShadow = true; scene.add(marche);
   heros = creerHeros(0.85);
   heros.groupe.position.copy(POS_HEROS);
   heros.groupe.rotation.y = -0.5;          // il regarde un peu vers l'établi et vers nous
@@ -677,9 +699,9 @@ function installerHeros() {
   gants.add(gantD, gantG);
   protections = [
     // sur le tableau vert peint (ses crochets sont à x = 1420 et 1510 sur l'image)
-    { nom: 'lunettes', mot: 'Lunettes', objet: preparerModele(modeleLunettes, lt * 1.02), depart: mur(1390, 345, -2.36).toArray() },
-    { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: mur(1530, 265, -2.32).toArray() },
-    { nom: 'gants', mot: 'Gants', objet: gants, depart: mur(1500, 405, -2.4).toArray(), gants: [gantG, gantD] },
+    { nom: 'lunettes', mot: 'Lunettes', objet: preparerModele(modeleLunettes, lt * 1.02), depart: mur(1262, 365, -2.36).toArray() },
+    { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: mur(1420, 330, -2.32).toArray() },
+    { nom: 'gants', mot: 'Gants', objet: gants, depart: mur(1340, 445, -2.4).toArray(), gants: [gantG, gantD] },
   ];
   protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => nomsProtections && p.objet.parent === scene && p.objet.children.length > 0 }); });
 }
@@ -712,7 +734,7 @@ async function mettreProtections() {
     scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(TAILLE_MUR);
   });
   nomsProtections = true;
-  await allerPlan(D.rectAutour(new THREE.Vector3(1.3, 1.55, -1.6), 820), 1500);   // le tableau vert et l'enfant
+  await allerPlan(D.rectAutour(new THREE.Vector3(1.8, 1.05, -1.5), 1250), 1500);   // le tableau vert et l'enfant
   protections.forEach(p => briller(p.objet, true));
   dire('m1_proteger');
   const restants = new Set(protections);
@@ -746,7 +768,7 @@ async function mettreProtections() {
 
 let caisse, prise, fiche, cable;
 const POS_CAISSE = new THREE.Vector3(0.9, 1.06, -1.7);
-const PRISE_MUR = mur(1420, 480);                         // sur le mur peint, sous le tableau vert
+const PRISE_MUR = mur(1560, 560);                         // sur le mur peint, à droite
 
 function installerRangement() {
   caisse = new THREE.Group(); caisse.position.copy(POS_CAISSE); scene.add(caisse);

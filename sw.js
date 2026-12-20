@@ -8,7 +8,7 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-e2b1ac2c9e';
+const VERSION = 'petits-ateliers-664432a423';
 const FICHIERS = {
  "./": "16f75326aa1a",
  "CREDITS.md": "e096236faa7f",
@@ -175,11 +175,11 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "6605151a5c72",
+ "css/style.css": "e8a3be0b7eae",
  "essai3d/chamboule.js": "acefe8b13428",
- "essai3d/fond2d.js": "c8bd61bf04d5",
+ "essai3d/fond2d.js": "95678e70a809",
  "essai3d/moteur.js": "4ee96bc3a2e2",
- "essai3d/scene.js": "d6d5afd0e4f3",
+ "essai3d/scene.js": "6fca480c7a61",
  "essai3d/style3d.css": "fa29d16b5d9e",
  "essai3d/vehicules.js": "7f17bc764166",
  "essai3d/lib/LICENSE": "e64e644435ab",
@@ -211,8 +211,9 @@ const FICHIERS = {
  "essai3d/textures/plywood_diff.jpg": "3adb4a4cbe84",
  "essai3d/textures/plywood_nor.jpg": "29505577f30a",
  "essai3d/textures/plywood_rough.jpg": "9baaba54dfab",
- "fonds/accueil.jpg": "66c319c1ee79",
- "fonds/atelier.jpg": "579c1dd790da",
+ "fonds/accueil.jpg": "62e8ec325207",
+ "fonds/atelier-etabli.jpg": "8cf5d2ded9c2",
+ "fonds/atelier.jpg": "99a60669ada3",
  "fonds/chamboule.jpg": "bec9595d0afc",
  "fonds/village.jpg": "f215d70dd5ea",
  "icones/icone-192.png": "8f8af155d2bd",
@@ -249,7 +250,7 @@ const FICHIERS = {
  "js/sons.js": "ad612c334efa",
  "js/textes.js": "e8f78dc4af21",
  "js/voix.js": "b1d36d588e0c",
- "js/ecrans/accueil.js": "bbdfb5d994a7"
+ "js/ecrans/accueil.js": "d4aa12126f5f"
 };
 
 self.addEventListener('install', e => {
