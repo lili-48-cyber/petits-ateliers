@@ -8,15 +8,20 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-3467f5bb74';
+const VERSION = 'petits-ateliers-d769956a9d';
 const FICHIERS = {
  "./": "16f75326aa1a",
- "CREDITS.md": "9cdf1fff9764",
+ "CREDITS.md": "e096236faa7f",
  "atelier.html": "a15657ecdd4a",
  "chamboule.html": "f1364bab8f2e",
  "index.html": "16f75326aa1a",
  "manifest.webmanifest": "cba289cace4b",
  "vehicules.html": "7e8fb18ebc76",
+ "assets/musique/accueil.mp3": "6f735f4b6bdc",
+ "assets/musique/atelier.mp3": "6c526ae61328",
+ "assets/musique/chamboule.mp3": "4d23131e3813",
+ "assets/musique/vehicules.mp3": "cfe74a261c6c",
+ "assets/musique/victoire.mp3": "f88953f43059",
  "assets/voix/accueil_atelier.mp3": "73356dca2371",
  "assets/voix/accueil_bonjour.mp3": "4207c4d22862",
  "assets/voix/accueil_chamboule.mp3": "0ac50752acf4",
@@ -170,8 +175,7 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "0e4280c633d1",
- "decors/accueil.svg": "1f4ef5f78a87",
+ "css/style.css": "6605151a5c72",
  "essai3d/chamboule.js": "3baa2a62124b",
  "essai3d/fond2d.js": "c8bd61bf04d5",
  "essai3d/moteur.js": "4ee96bc3a2e2",
@@ -207,6 +211,7 @@ const FICHIERS = {
  "essai3d/textures/plywood_diff.jpg": "3adb4a4cbe84",
  "essai3d/textures/plywood_nor.jpg": "29505577f30a",
  "essai3d/textures/plywood_rough.jpg": "9baaba54dfab",
+ "fonds/accueil.jpg": "66c319c1ee79",
  "fonds/atelier.jpg": "579c1dd790da",
  "fonds/chamboule.jpg": "3f5237ab014c",
  "fonds/village.jpg": "f215d70dd5ea",
@@ -239,12 +244,12 @@ const FICHIERS = {
  "js/cibles.js": "42fafbe524cc",
  "js/effets.js": "012aca4996e9",
  "js/etat.js": "f1a34961e559",
- "js/main.js": "74723784bbf7",
+ "js/main.js": "8575fdeefe36",
  "js/parent.js": "b001874b4b22",
  "js/sons.js": "ad612c334efa",
  "js/textes.js": "e8f78dc4af21",
  "js/voix.js": "b1d36d588e0c",
- "js/ecrans/accueil.js": "9d9109296095"
+ "js/ecrans/accueil.js": "bbdfb5d994a7"
 };
 
 self.addEventListener('install', e => {

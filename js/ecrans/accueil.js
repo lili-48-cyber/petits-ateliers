@@ -1,23 +1,26 @@
-// Écran d'accueil : 3 grosses images rondes pour choisir un monde.
+// Écran d'accueil : l'image peinte (avec le titre du jeu), et 3 ronds en bas pour choisir un monde.
 import { jouerMusique } from '../sons.js';
 
 const MONDES = [
-  { id: 'atelier', a: 'hammer', b: 'screwdriver', cx: 310, phrase: 'accueil_atelier', mot: "L'atelier", page: 'atelier.html' },
+  { id: 'atelier', a: 'hammer', b: 'screwdriver', cx: 330, phrase: 'accueil_atelier', mot: "L'atelier", page: 'atelier.html' },
   { id: 'chamboule', a: 'canned_food', b: 'baseball', cx: 800, phrase: 'accueil_chamboule', mot: 'Chamboule-tout', page: 'chamboule.html' },
-  { id: 'vehicules', a: 'bus', b: 'automobile', cx: 1290, phrase: 'accueil_vehicules', mot: 'Les véhicules', page: 'vehicules.html' },
+  { id: 'vehicules', a: 'bus', b: 'automobile', cx: 1270, phrase: 'accueil_vehicules', mot: 'Les véhicules', page: 'vehicules.html' },
 ];
 
 export default {
   ouvrir(ctx) {
-    ctx.decor('accueil');
+    // l'image peinte remplit tout l'écran (le titre est dessiné dedans)
+    const fond = document.createElement('img');
+    fond.src = 'fonds/accueil.jpg';
+    fond.className = 'fond-accueil';
+    ctx.zone.appendChild(fond);
     jouerMusique('accueil');
-    ctx.mot('Les petits ateliers', { classe: 'titre' });
     let occupe = false;
 
     for (const m of MONDES) {
       const rond = document.createElement('div');
       rond.className = 'monde';
-      Object.assign(rond.style, { left: (m.cx - 200) + 'px', top: '220px' });
+      Object.assign(rond.style, { left: (m.cx - 140) + 'px', top: '640px' });
       rond.innerHTML = `<img class="a" src="img/${m.a}.png" alt=""><img class="b" src="img/${m.b}.png" alt=""><div class="mot">${m.mot}</div>`;
       ctx.zone.appendChild(rond);
 

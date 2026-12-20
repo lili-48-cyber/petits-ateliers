@@ -61,7 +61,7 @@ body.sur-accueil #btn-maison { display: none; }
 /* Écran de démarrage */
 #demarrage {
   position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
-  background: url(../decors/accueil.svg) center / cover;
+  background: url(../fonds/accueil.jpg) center / cover;
 }
 .gros-play {
   width: 300px; height: 300px; border-radius: 50%; background: var(--blanc);
@@ -71,19 +71,21 @@ body.sur-accueil #btn-maison { display: none; }
 .gros-play svg { width: 70%; fill: #ff5a6e; }
 @keyframes respire { 50% { transform: scale(1.08); } }
 
+/* Accueil : l'image peinte sur toute la largeur de la scène (qui peut dépasser la zone de jeu sur les côtés) */
+.fond-accueil { position: absolute; top: 0; left: calc(-1 * var(--marge, 0px)); width: calc(1600px + 2 * var(--marge, 0px)); height: 1000px; object-fit: cover; }
 /* Accueil : les 3 mondes */
 .monde {
-  position: absolute; width: 400px; height: 400px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff);
+  position: absolute; width: 280px; height: 280px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff); border: 8px solid #ffffff;
   box-shadow: 0 18px 40px var(--ombre);
   animation: flotte 3s ease-in-out infinite;
 }
 .monde:nth-child(3) { animation-delay: -1s; }
 .monde:nth-child(4) { animation-delay: -2s; }
-.monde img { position: absolute; width: 220px; height: 220px; }
-.monde img.a { left: 40px; top: 70px; transform: rotate(-12deg); }
-.monde img.b { right: 40px; top: 110px; transform: rotate(10deg); }
-.monde .mot { left: 50%; bottom: -76px; font-size: 44px; -webkit-text-stroke-width: 8px; }
+.monde img { position: absolute; width: 150px; height: 150px; }
+.monde img.a { left: 26px; top: 40px; transform: rotate(-12deg); }
+.monde img.b { right: 26px; top: 70px; transform: rotate(10deg); }
+.monde .mot { left: 50%; bottom: -34px; font-size: 40px; -webkit-text-stroke-width: 8px; white-space: nowrap; }
 @keyframes flotte { 50% { transform: translateY(-14px); } }
 
 /* Mots d'habillage : capitales (lettres bâtons, comme en petite section), jamais nécessaires pour jouer */

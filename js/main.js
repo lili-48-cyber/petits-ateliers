@@ -97,13 +97,6 @@ const ctx = {
     relancerInactivite();
   },
   arreterInactivite() { inactivite = null; clearTimeout(minuteurInactivite); },
-  decor(nom) {
-    const img = document.createElement('img');
-    img.src = `decors/${nom}.svg`;
-    img.className = 'decor';
-    zone.appendChild(img);
-    return img;
-  },
   /** Récompense : « Bravo ! » en grand, fanfare et pluie de confettis. */
   async recompense(depuis = { x: 800, y: 500 }) {
     sons.fanfare();
