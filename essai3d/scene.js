@@ -24,7 +24,13 @@ function allerPlan(plan, duree = 1600) {
   if (largeur >= D.l * 0.98) { versDecor(D); return D.allerPlan(D.TOUT, duree); }
   versDecor(D2);
   const l2 = largeur * 1.37;                 // le gros plan montre l'établi environ 1,37 fois plus grand
-  return D2.allerPlan(l2 >= D2.l * 0.9 ? D2.TOUT : D2.rectAutour(plan.cible, l2), duree);
+  if (l2 >= D2.l * 0.9) return D2.allerPlan(D2.TOUT, duree);
+  // le cadre garde toujours la tête de l'enfant (à droite)
+  const r = D2.rectAutour(plan.cible, l2), tete = D2.versImage(POS_HEROS_PRES.clone().add(new THREE.Vector3(0, 0.7, 0)));
+  const droite = Math.max(r.x + r.w, tete.x + 160);
+  r.w = Math.min(D2.l, droite - r.x); r.h = r.w * 9 / 16;
+  r.y = Math.min(r.y, tete.y - 120);
+  return D2.allerPlan(r, duree);
 }
 // en gros plan, les outils encore accrochés au mur ne se voient pas (celui qui travaille, oui)
 aChaqueImage.push(() => {
@@ -35,12 +41,27 @@ aChaqueImage.push(() => {
     else if (o.cacheGrosPlan && (!pres || o.pivot.position.z > -2.2)) { o.pivot.visible = true; o.cacheGrosPlan = false; }
   });
 });
+// Un « cache » invisible de la forme de l'établi peint (gros plan) : ce qui est derrière l'établi ne se voit pas à travers.
+let cacheEtabli = null;
+function creerCacheEtabli() {
+  const avant = D2.sol(896, 780).z, arriere = -2.15;
+  cacheEtabli = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.05, avant - arriere), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  cacheEtabli.position.set(0, 0.525, (avant + arriere) / 2);
+  cacheEtabli.renderOrder = -1; cacheEtabli.visible = false;
+  scene.add(cacheEtabli);
+}
 /** Passe d'une image à l'autre ; en gros plan, ce qui est accroché au mur (outils, protections, l'enfant) se cache. */
 function versDecor(d) {
   if (d.actif()) return;
   d.activer();
   const loin = d === D;
-  heros?.groupe && (heros.groupe.visible = loin);
+  if (!cacheEtabli) creerCacheEtabli();
+  cacheEtabli.visible = !loin;
+  if (heros?.groupe) {
+    // en gros plan, l'enfant vient devant le bout droit de l'établi (on voit sa tête et ses épaules) ; en vue large, à sa place
+    heros.groupe.position.copy(loin ? POS_HEROS : POS_HEROS_PRES);
+    heros.groupe.rotation.y = loin ? -0.5 : -0.25;
+  }
   protections?.forEach(p => { if (p.objet.parent === scene) p.objet.visible = loin; });
   if (prise) prise.visible = loin;
 }
@@ -683,6 +704,7 @@ function finBravo(o, phrase) {
 let modeleLunettes, modeleCasque, modeleGant;
 let heros, protections;
 const POS_HEROS = new THREE.Vector3(2.12, 0.3, -0.7);     // à droite de l'établi, sur un petit marchepied (la place libre de l'image)
+const POS_HEROS_PRES = new THREE.Vector3(1.3, 0.78, -2.0);   // pendant le gros plan : derrière le bout droit de l'établi, il regarde par-dessus
 
 function installerHeros() {
   const marche = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.4), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.7 }));
@@ -703,7 +725,7 @@ function installerHeros() {
     { nom: 'casque', mot: 'Casque', objet: preparerModele(modeleCasque, lt * 1.3), depart: mur(1420, 330, -2.32).toArray() },
     { nom: 'gants', mot: 'Gants', objet: gants, depart: mur(1340, 445, -2.4).toArray(), gants: [gantG, gantD] },
   ];
-  protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => nomsProtections && p.objet.parent === scene && p.objet.children.length > 0 }); });
+  protections.forEach(p => { scene.add(p.objet); etiquette(p.mot, p.objet, [0, -0.17, 0.05], { couleur: '#2e9a4a', visible: () => nomsProtections && !p.pris && p.objet.parent === scene && p.objet.children.length > 0 }); });
 }
 
 /** Où va chaque protection sur l'enfant (dans le repère de l'enfant). */
@@ -733,6 +755,7 @@ async function mettreProtections() {
     if (p.gants) { p.gants.forEach((g, i) => { p.objet.add(g); g.position.set(i ? 0.09 : -0.09, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(i ? 1 : -1, 1, 1); }); }
     scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(TAILLE_MUR);
   });
+  protections.forEach(p => { p.pris = false; });
   nomsProtections = true;
   await allerPlan(D.rectAutour(new THREE.Vector3(1.8, 1.05, -1.5), 1250), 1500);   // le tableau vert et l'enfant
   protections.forEach(p => briller(p.objet, true));
@@ -741,6 +764,7 @@ async function mettreProtections() {
   while (restants.size) {
     const p = await attendreToucher([...restants]);
     restants.delete(p);
+    p.pris = true;                                    // son nom s'efface dès qu'on l'a touchée
     briller(p.objet, false);
     sons.succes();
     montrerMot(p.mot);

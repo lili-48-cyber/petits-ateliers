@@ -94,6 +94,77 @@ function cadeau(B) {
   return g;
 }
 
+// --- les jouets : ils tiennent chacun dans une « boîte » de côté B, posés sur leur base ---
+const feutre = c => garder(`feutre-${c}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+const brillant = c => garder(`brillant-${c}`, () => laque(c));
+const boule = (B, r) => garder(`boule-${B}-${r}`, () => new THREE.SphereGeometry(B * r, 24, 16));
+function piece(g, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m;
+}
+function yeux(g, B, y, z, ecart) {
+  [-1, 1].forEach(s => piece(g, boule(B, 0.045), brillant('#1d1d2b'), s * ecart * B, y, z));
+}
+/** Un ours en peluche assis. */
+function ours(B) {
+  const g = new THREE.Group(), poil = feutre('#b9733f'), clair = feutre('#f1c896');
+  piece(g, boule(B, 0.3), poil, 0, -B * 0.17, 0, 1, 0.95, 0.9);                    // le ventre
+  piece(g, boule(B, 0.17), clair, 0, -B * 0.15, B * 0.2, 1, 1.1, 0.5);
+  piece(g, boule(B, 0.24), poil, 0, B * 0.22, 0);                                    // la tête
+  piece(g, boule(B, 0.1), clair, 0, B * 0.17, B * 0.2, 1, 0.8, 0.7);                // le museau
+  piece(g, boule(B, 0.035), brillant('#3a2216'), 0, B * 0.2, B * 0.28);
+  yeux(g, B, B * 0.28, B * 0.2, 0.1);
+  [-1, 1].forEach(s => {
+    piece(g, boule(B, 0.09), poil, s * B * 0.18, B * 0.42, 0);                       // les oreilles
+    piece(g, boule(B, 0.11), poil, s * B * 0.27, -B * 0.13, B * 0.06, 0.8, 1.3, 0.8); // les bras
+    piece(g, boule(B, 0.12), poil, s * B * 0.15, -B * 0.4, B * 0.16, 0.9, 0.6, 1.2);  // les pieds
+  });
+  return g;
+}
+/** Un lapin en peluche (grandes oreilles). */
+function lapin(B) {
+  const g = new THREE.Group(), poil = feutre('#f3e9f0'), rose = feutre('#ffb3cf');
+  piece(g, boule(B, 0.28), poil, 0, -B * 0.2, 0, 1, 0.95, 0.9);
+  piece(g, boule(B, 0.21), poil, 0, B * 0.12, 0);
+  piece(g, boule(B, 0.04), rose, 0, B * 0.1, B * 0.21);
+  yeux(g, B, B * 0.17, B * 0.17, 0.09);
+  [-1, 1].forEach(s => {
+    const o = piece(g, boule(B, 0.08), poil, s * B * 0.08, B * 0.38, 0, 0.8, 2.2, 0.6); o.rotation.z = -s * 0.2;
+    const i = piece(g, boule(B, 0.05), rose, s * B * 0.08, B * 0.38, B * 0.035, 0.7, 2.4, 0.4); i.rotation.z = -s * 0.2;
+    piece(g, boule(B, 0.1), poil, s * B * 0.15, -B * 0.42, B * 0.14, 0.9, 0.55, 1.3);
+  });
+  return g;
+}
+/** Un canard de bain. */
+function canard(B) {
+  const g = new THREE.Group(), jaune = brillant('#ffd23f'), orange = brillant('#ff8a1f');
+  piece(g, boule(B, 0.3), jaune, 0, -B * 0.22, 0, 1.25, 0.8, 1);                     // le corps
+  piece(g, boule(B, 0.1), jaune, -B * 0.34, -B * 0.1, 0, 1, 0.8, 0.8);                 // la queue
+  piece(g, boule(B, 0.2), jaune, B * 0.12, B * 0.17, 0);                               // la tête
+  piece(g, boule(B, 0.09), orange, B * 0.3, B * 0.13, 0, 1.3, 0.5, 1);                // le bec
+  [-1, 1].forEach(s => piece(g, boule(B, 0.035), brillant('#1d1d2b'), B * 0.22, B * 0.23, s * B * 0.13));
+  g.rotation.y = -0.9;                                                                  // il nous regarde un peu
+  return g;
+}
+/** Un cube en bois à lettres, une couleur par face. */
+const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
+const COUL_CUBE = ['#ff4d5e', '#2fb8ff', '#7fd65a', '#ffb020', '#a98bff', '#ff7ac0'];
+function cubeLettres(B, n) {
+  const faces = LETTRES.map((L, i) => garder(`face-${L}`, () => new THREE.MeshStandardMaterial({
+    roughness: 0.6, map: toile(256, 256, (c, l, h) => {
+      c.fillStyle = '#f3d7a6'; c.fillRect(0, 0, l, h);
+      c.fillStyle = COUL_CUBE[i]; c.fillRect(18, 18, l - 36, h - 36);
+      c.fillStyle = '#ffffff'; c.font = 'bold 170px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(L, l / 2, h / 2 + 10);
+    }),
+  })));
+  const tourne = n % 6;
+  const ordre = faces.map((_, i) => faces[(i + tourne) % 6]);
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(garder(`cube-${B}`, () => new THREE.BoxGeometry(B * 0.9, B * 0.9, B * 0.9)), ordre));
+  return g;
+}
+const JOUETS = { o: ours, l: lapin, k: canard };   // les peluches et le canard vont seulement en haut (rien dessus)
+
 // ------------------------------------------------------------------ les pyramides : de plus en plus grandes et variées
 
 // Une boîte : [colonne (en largeurs de boîte, 0 = centre), rangée (0 = posée sur l'étagère), type]
@@ -127,13 +198,24 @@ function forme(n) {
   const k = n - FORMES.length;
   return k % 2 ? [...surprise(pyramide(4, -2.6, 'mix')), ...surprise(pyramide(4, 2.6, 'mix'))] : surprise(pyramide(6, 0, 'mix'), 3);
 }
+/** Des jouets à la place de certaines boîtes : de plus en plus au fil des pyramides et selon le niveau.
+ *  Cubes à lettres n'importe où ; peluches et canards seulement là où rien n'est posé dessus. */
+function avecJouets(liste, n) {
+  const part = Math.min(0.75, 0.15 + n * 0.06 + reglage.jouets);
+  const dessus = b => liste.some(x => x[1] === b[1] + 1 && Math.abs(x[0] - b[0]) < 1);
+  for (const b of liste) {
+    if (b[2] === 's' || Math.random() > part) continue;
+    b[2] = dessus(b) || Math.random() < 0.3 ? 'd' : 'olk'[Math.floor(Math.random() * 3)];
+  }
+  return liste;
+}
 
 // ------------------------------------------------------------------ les niveaux de difficulté
 
 const NIVEAUX = {
-  facile: { mot: 'Facile', debut: 0, portee: 3.0, aide: 2 },        // presque chaque balle touche
-  moyen: { mot: 'Moyen', debut: 2, portee: 1.7, aide: 3 },
-  difficile: { mot: 'Difficile', debut: 4, portee: 0.9, aide: 5 },   // il faut bien viser
+  facile: { mot: 'Facile', debut: 0, portee: 3.0, aide: 2, jouets: 0 },        // presque chaque balle touche
+  moyen: { mot: 'Moyen', debut: 2, portee: 1.7, aide: 3, jouets: 0.1 },
+  difficile: { mot: 'Difficile', debut: 4, portee: 0.9, aide: 5, jouets: 0.2 },   // il faut bien viser
 };
 let reglage = NIVEAUX.facile;
 
@@ -168,21 +250,24 @@ function choisirNiveau() {
 let numero = 0, boites = [], balles = [], tombees = 0, rates = 0, fini = true;
 
 function nouvellePyramide() {
-  const liste = forme(numero);
+  const liste = avecJouets(forme(numero), numero);
   const teinte = TEINTES[Math.floor(numero / 3) % TEINTES.length];
   // la taille des boîtes : la pyramide doit tenir sur l'étagère, et ne pas monter jusqu'au toit
   const largeur = Math.max(...liste.map(b => b[0])) - Math.min(...liste.map(b => b[0])) + 1;
   const hauteur = Math.max(...liste.map(b => b[1])) + 1;
-  const B = Math.min(B0 * 1.6, (ETAGERE.droite - ETAGERE.gauche) * 0.94 / (largeur * 1.04), B0 * HAUTEUR_LIBRE / (hauteur * 0.93));
+  // (au plus la taille des conserves peintes sur le stand)
+  const B = Math.min(B0 * 0.85, (ETAGERE.droite - ETAGERE.gauche) * 0.94 / (largeur * 1.04), B0 * HAUTEUR_LIBRE / (hauteur * 0.93));
   const Bq = Math.round(B * 100) / 100;           // arrondi : les formes se partagent mieux
   boites.forEach(b => scene.remove(b.objet));     // formes et matières sont partagées : rien à jeter
   boites = liste.map(([col, rang, type], i) => {
-    const objet = type === 'c' ? conserve(Bq, teinte) : type === 'p' ? carton(Bq) : cadeau(Bq);
+    const objet = type === 'c' ? conserve(Bq, teinte) : type === 'p' ? carton(Bq) : type === 's' ? cadeau(Bq)
+      : type === 'd' ? cubeLettres(Bq, i) : JOUETS[type](Bq * 1.3);   // les peluches un peu plus grosses (rien n'est posé dessus)
+    if (JOUETS[type]) objet.children.forEach(m => { m.position.y += Bq * 0.135; });   // plus grosse : posée sur sa base, pas dans la boîte d'en dessous
     if (rang === 0) ombre(objet, Bq * 1.15, Bq * 0.8).position.y = -Bq * 0.46;
     const ty = ETAGERE.centre.y + rang * Bq * 0.93 + Bq * 0.465;
     const b = { objet, type, rang, B: Bq, x: ETAGERE.centre.x + col * Bq * 1.04, ty, v: 0, etat: 'arrivee' };
     objet.position.set(b.x, ty + 0.8 + rang * 0.2 + i * 0.04, ETAGERE.centre.z);
-    objet.rotation.y = (Math.random() - 0.5) * 0.3;
+    objet.rotation.y += (Math.random() - 0.5) * 0.3;
     scene.add(objet);
     return b;
   });

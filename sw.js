@@ -8,15 +8,15 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-664432a423';
+const VERSION = 'petits-ateliers-48a4614093';
 const FICHIERS = {
- "./": "16f75326aa1a",
- "CREDITS.md": "e096236faa7f",
- "atelier.html": "a15657ecdd4a",
- "chamboule.html": "2729d661af9d",
- "index.html": "16f75326aa1a",
+ "./": "2912416fa560",
+ "CREDITS.md": "0e4cd010f744",
+ "atelier.html": "45f9232d4cb3",
+ "chamboule.html": "60a43ce83ede",
+ "index.html": "2912416fa560",
  "manifest.webmanifest": "cba289cace4b",
- "vehicules.html": "7e8fb18ebc76",
+ "vehicules.html": "0ea0643cab33",
  "assets/musique/accueil.mp3": "6f735f4b6bdc",
  "assets/musique/atelier.mp3": "6c526ae61328",
  "assets/musique/chamboule.mp3": "4d23131e3813",
@@ -175,12 +175,12 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "e8a3be0b7eae",
- "essai3d/chamboule.js": "acefe8b13428",
+ "css/style.css": "2cda1cdde5b1",
+ "essai3d/chamboule.js": "9783cc6af442",
  "essai3d/fond2d.js": "95678e70a809",
  "essai3d/moteur.js": "4ee96bc3a2e2",
- "essai3d/scene.js": "6fca480c7a61",
- "essai3d/style3d.css": "fa29d16b5d9e",
+ "essai3d/scene.js": "77b73f7c69aa",
+ "essai3d/style3d.css": "6094bdb41776",
  "essai3d/vehicules.js": "7f17bc764166",
  "essai3d/lib/LICENSE": "e64e644435ab",
  "essai3d/lib/three.module.min.js": "512c8b83df15",
@@ -206,7 +206,9 @@ const FICHIERS = {
  "essai3d/modeles/vehicules/v-pickup.glb": "94934d7110c6",
  "essai3d/modeles/vehicules/v-voiture.glb": "accfb9d456ba",
  "essai3d/polices/Fredoka-Bold.ttf": "cc70a76bf8ce",
+ "essai3d/polices/OFL-Pacifico.txt": "91eea74adfcb",
  "essai3d/polices/OFL.txt": "45f92c63bae7",
+ "essai3d/polices/Pacifico-Regular.ttf": "baca1fca7fe7",
  "essai3d/textures/artist_workshop_1k.hdr": "1e594e1dad10",
  "essai3d/textures/plywood_diff.jpg": "3adb4a4cbe84",
  "essai3d/textures/plywood_nor.jpg": "29505577f30a",
@@ -234,6 +236,9 @@ const FICHIERS = {
  "img/icone-hautparleur.png": "306770d90a0f",
  "img/icone-lecture.png": "dfb0b76a43dd",
  "img/icone-maison.png": "6b2e64442a09",
+ "img/icone-maison.svg": "a22cea72684a",
+ "img/icone-repeter.svg": "6ae6c3920a49",
+ "img/icone-son.svg": "913bb23fa986",
  "img/locked.png": "23a0856ec92b",
  "img/mechanic.png": "298401105f0e",
  "img/rock.png": "c5da47e0a520",
@@ -250,7 +255,7 @@ const FICHIERS = {
  "js/sons.js": "ad612c334efa",
  "js/textes.js": "e8f78dc4af21",
  "js/voix.js": "b1d36d588e0c",
- "js/ecrans/accueil.js": "d4aa12126f5f"
+ "js/ecrans/accueil.js": "133f85d56086"
 };
 
 self.addEventListener('install', e => {

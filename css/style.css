@@ -6,6 +6,8 @@
   --jaune: #ffd84a;
   --bleu: #2f7de1;
 }
+/* Police « écriture » Pacifico (licence libre OFL) : une cursive ronde comme dans les livres pour enfants */
+@font-face { font-family: 'Ecriture'; src: url(../essai3d/polices/Pacifico-Regular.ttf) format('truetype'); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
@@ -34,8 +36,8 @@ img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
 /* Boutons ronds toujours présents */
 .btn-rond {
   position: absolute; z-index: 60; width: 130px; height: 130px; border-radius: 50%;
-  border: none; padding: 14px; background: rgba(255,255,255,0.85);
-  box-shadow: 0 8px 20px var(--ombre); cursor: pointer;
+  border: none; padding: 0; background: none;
+  filter: drop-shadow(0 8px 10px rgba(30, 40, 80, 0.3)); cursor: pointer;
 }
 .btn-rond img { width: 100%; height: 100%; }
 /* Tous les boutons sont en bas : l'enfant tient la tablette par le haut sans rien toucher par erreur */
@@ -73,26 +75,27 @@ body.sur-accueil #btn-maison { display: none; }
 
 /* Accueil : l'image peinte sur toute la largeur de la scène (qui peut dépasser la zone de jeu sur les côtés) */
 .fond-accueil { position: absolute; top: 0; left: calc(-1 * var(--marge, 0px)); width: calc(1600px + 2 * var(--marge, 0px)); height: 1000px; object-fit: cover; }
-/* Accueil : les 3 mondes */
+/* Accueil : les 3 mondes, en vignettes arrondies à grosse bordure de couleur */
 .monde {
-  position: absolute; width: 230px; height: 230px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #ffffff, #eef6ff); border: 8px solid #ffffff;
-  box-shadow: 0 18px 40px var(--ombre);
+  position: absolute; width: 230px; height: 230px; border-radius: 44px;
+  background: radial-gradient(circle at 40% 30%, #ffffff, #fff4df); border: 14px solid var(--c, #f08a24);
+  box-shadow: 0 0 0 5px #ffffff, 0 18px 40px var(--ombre);
   animation: flotte 3s ease-in-out infinite;
 }
+.monde.atelier { --c: #f08a24; } .monde.chamboule { --c: #e8475a; } .monde.vehicules { --c: #3fa84c; }
 .monde:nth-child(3) { animation-delay: -1s; }
 .monde:nth-child(4) { animation-delay: -2s; }
-.monde img { position: absolute; width: 124px; height: 124px; }
-.monde img.a { left: 20px; top: 32px; transform: rotate(-12deg); }
-.monde img.b { right: 20px; top: 58px; transform: rotate(10deg); }
-.monde .mot { left: 50%; bottom: -40px; font-size: 32px; -webkit-text-stroke-width: 8px; white-space: nowrap; }
+.monde img { position: absolute; width: 118px; height: 118px; }
+.monde img.a { left: 12px; top: 24px; transform: rotate(-12deg); }
+.monde img.b { right: 12px; top: 52px; transform: rotate(10deg); }
+.monde .mot { left: 50%; bottom: -70px; font-size: 40px; -webkit-text-stroke: 9px var(--c); white-space: nowrap; }
 @keyframes flotte { 50% { transform: translateY(-14px); } }
 
-/* Mots d'habillage : capitales (lettres bâtons, comme en petite section), jamais nécessaires pour jouer */
+/* Mots d'habillage : en écriture cursive de livre pour enfants, jamais nécessaires pour jouer */
 .mot {
   position: absolute; z-index: 30; pointer-events: none;
-  font-family: "Arial Rounded MT Bold", "Nunito", "Roboto", system-ui, sans-serif;
-  font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+  font-family: 'Ecriture', "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
+  font-weight: 400; white-space: nowrap;
   color: #ffffff; paint-order: stroke fill; -webkit-text-stroke: 10px #2f5fb3;
   text-shadow: 0 6px 0 rgba(30, 40, 80, 0.25);
   transform: translateX(-50%); text-align: center;
