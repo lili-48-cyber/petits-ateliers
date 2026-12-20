@@ -6,11 +6,9 @@ import { confettis, animerClasse } from './effets.js';
 import { installer, majEchelle, reinitialiser, ajouterCible, toucherPartout } from './cibles.js';
 import { installerMenuParent } from './parent.js';
 import accueil from './ecrans/accueil.js';
-import atelier from './ecrans/atelier.js';
-import chamboule from './ecrans/chamboule.js';
-import vehicules from './ecrans/vehicules.js';
 
-const ECRANS = { accueil, atelier, chamboule, vehicules };
+// Les 3 mondes sont des pages 3D à part (atelier.html, chamboule.html, vehicules.html) : ici, seulement l'accueil.
+const ECRANS = { accueil };
 
 const scene = document.getElementById('scene');
 const zone = document.getElementById('ecran');
