@@ -8,12 +8,12 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-d769956a9d';
+const VERSION = 'petits-ateliers-e2b1ac2c9e';
 const FICHIERS = {
  "./": "16f75326aa1a",
  "CREDITS.md": "e096236faa7f",
  "atelier.html": "a15657ecdd4a",
- "chamboule.html": "f1364bab8f2e",
+ "chamboule.html": "2729d661af9d",
  "index.html": "16f75326aa1a",
  "manifest.webmanifest": "cba289cace4b",
  "vehicules.html": "7e8fb18ebc76",
@@ -176,7 +176,7 @@ const FICHIERS = {
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
  "css/style.css": "6605151a5c72",
- "essai3d/chamboule.js": "3baa2a62124b",
+ "essai3d/chamboule.js": "acefe8b13428",
  "essai3d/fond2d.js": "c8bd61bf04d5",
  "essai3d/moteur.js": "4ee96bc3a2e2",
  "essai3d/scene.js": "d6d5afd0e4f3",
@@ -213,7 +213,7 @@ const FICHIERS = {
  "essai3d/textures/plywood_rough.jpg": "9baaba54dfab",
  "fonds/accueil.jpg": "66c319c1ee79",
  "fonds/atelier.jpg": "579c1dd790da",
- "fonds/chamboule.jpg": "3f5237ab014c",
+ "fonds/chamboule.jpg": "bec9595d0afc",
  "fonds/village.jpg": "f215d70dd5ea",
  "icones/icone-192.png": "8f8af155d2bd",
  "icones/icone-512.png": "736941d0e75c",

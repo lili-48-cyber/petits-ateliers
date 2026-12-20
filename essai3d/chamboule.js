@@ -15,11 +15,14 @@ const sansAttendre = p => { p?.catch?.(() => {}); };
 
 // ------------------------------------------------------------------ le stand peint et l'étagère
 
-// L'étagère peinte : le dessus est sur la ligne y = 482 de l'image, de x = 260 à x = 1410
+// Le stand de kermesse peint : les boîtes vont sur le comptoir de devant (son dessus est sur la ligne y = 570
+// de l'image, de x = 435 à x = 1265) ; au-dessus, il reste environ 240 pixels avant les fanions.
 const D = decorPeint({ url: 'fonds/chamboule.jpg', l: 1672, h: 941, fov: 30, pos: V(0, 0.9, 6) });
 const B0 = 0.3;                                   // la taille d'une boîte « normale » (mètres)
-D.echelle(836, 482, 906, 482, B0 * 1.04);         // une boîte normale fait environ 70 pixels de large
-const ETAGERE = { centre: D.sol(836, 482), gauche: D.sol(270, 482).x, droite: D.sol(1400, 482).x };
+D.echelle(836, 570, 906, 570, B0 * 1.04);         // une boîte normale fait environ 70 pixels de large
+const ETAGERE = { centre: D.sol(850, 570), gauche: D.sol(435, 570).x, droite: D.sol(1265, 570).x };
+const HAUTEUR_LIBRE = 3.3;                        // en boîtes normales : la place sous les fanions
+const VUE_STAND = { x: 300, y: 150, w: 1100, h: 619 };   // on se rapproche du stand pendant le jeu
 
 /** Une texture dessinée à la main sur une toile. */
 function toile(l, h, dessin) {
@@ -170,7 +173,7 @@ function nouvellePyramide() {
   // la taille des boîtes : la pyramide doit tenir sur l'étagère, et ne pas monter jusqu'au toit
   const largeur = Math.max(...liste.map(b => b[0])) - Math.min(...liste.map(b => b[0])) + 1;
   const hauteur = Math.max(...liste.map(b => b[1])) + 1;
-  const B = Math.min(B0 * 1.6, (ETAGERE.droite - ETAGERE.gauche) * 0.92 / (largeur * 1.04), B0 * 5.2 / hauteur);
+  const B = Math.min(B0 * 1.6, (ETAGERE.droite - ETAGERE.gauche) * 0.94 / (largeur * 1.04), B0 * HAUTEUR_LIBRE / (hauteur * 0.93));
   const Bq = Math.round(B * 100) / 100;           // arrondi : les formes se partagent mieux
   boites.forEach(b => scene.remove(b.objet));     // formes et matières sont partagées : rien à jeter
   boites = liste.map(([col, rang, type], i) => {
@@ -369,6 +372,7 @@ async function demarrer() {
   montrerMot(reglage.mot);
   await dire(`m2_${cle}`);
   numero = reglage.debut;
+  await D.allerPlan(VUE_STAND, 1200);
   nouvellePyramide();
   rendu.domElement.addEventListener('pointerdown', lancer);
   dire('m2_consigne');
