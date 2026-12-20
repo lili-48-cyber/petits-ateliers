@@ -3,7 +3,7 @@ import { jouerMusique } from '../sons.js';
 
 const MONDES = [
   { id: 'atelier', a: 'hammer', b: 'screwdriver', cx: 680, cy: 540, phrase: 'accueil_atelier', mot: "L'atelier", page: 'atelier.html' },
-  { id: 'chamboule', a: 'canned_food', b: 'baseball', cx: 880, cy: 270, phrase: 'accueil_chamboule', mot: 'Chamboule-tout', page: 'chamboule.html' },
+  { id: 'chamboule', a: 'canned_food', b: 'baseball', cx: 880, cy: 240, phrase: 'accueil_chamboule', mot: 'Chamboule-tout', page: 'chamboule.html' },
   { id: 'vehicules', a: 'bus', b: 'automobile', cx: 1080, cy: 540, phrase: 'accueil_vehicules', mot: 'Les véhicules', page: 'vehicules.html' },
 ];
 

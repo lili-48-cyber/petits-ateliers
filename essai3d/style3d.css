@@ -1,13 +1,13 @@
 /* Le style commun aux pages 3D (atelier, chamboule-tout, véhicules) */
 /* Police « bulle » Fredoka (licence libre OFL), gardée dans le jeu pour marcher sans Internet */
     @font-face { font-family: 'Bulle'; src: url(polices/Fredoka-Bold.ttf) format('truetype'); font-weight: 700; }
-/* Police « écriture » Pacifico (licence libre OFL) : une cursive ronde comme dans les livres pour enfants */
-    @font-face { font-family: 'Ecriture'; src: url(polices/Pacifico-Regular.ttf) format('truetype'); }
+/* Police « écriture » Dancing Script (licence libre OFL), en gras : une cursive comme dans les livres pour enfants */
+    @font-face { font-family: 'Ecriture'; src: url(polices/DancingScript.ttf) format('truetype'); font-weight: 400 700; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2433; touch-action: none; user-select: none; -webkit-user-select: none; }
     canvas { display: block; width: 100vw; height: 100vh; }
     .mot {
       position: fixed; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; z-index: 5;
-      font: 400 clamp(48px, 11vh, 120px) 'Ecriture', 'Bulle', "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
+      font: 700 clamp(52px, 12vh, 130px) 'Ecriture', 'Bulle', "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
       color: #fff; -webkit-text-stroke: 0.08em #2f5fb3; paint-order: stroke fill;
       text-shadow: 0 6px 0 rgba(30, 40, 80, 0.25); opacity: 0; white-space: nowrap;
     }
@@ -26,7 +26,7 @@
     #repeter { right: 2vh; }
     /* Les noms posés sur les objets 3D (outils, objets, protections) */
     .etiquette3d { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap;
-      font: 400 4vh 'Ecriture', 'Bulle', "Arial Rounded MT Bold", system-ui, sans-serif;
+      font: 700 4.4vh 'Ecriture', 'Bulle', "Arial Rounded MT Bold", system-ui, sans-serif;
       color: #fff; -webkit-text-stroke: 0.22em var(--c, #2f5fb3); paint-order: stroke fill; text-shadow: 0 0.25vh 0 rgba(0,0,0,0.25);
       transform: translate(-50%, -50%); transition: opacity .3s; }
     .etiquette3d.cachee { opacity: 0; }
@@ -57,5 +57,5 @@
 .choix-niveau .pile { display: flex; flex-direction: column; align-items: center; }
 .choix-niveau .pile div { display: flex; margin-top: -1.5vh; }
 .choix-niveau .pile img { width: 7vh; height: 7vh; }
-.choix-niveau span { font: 400 4.6vh 'Ecriture', 'Bulle', system-ui; color: #fff; -webkit-text-stroke: 0.2em var(--c); paint-order: stroke fill; }
+.choix-niveau span { font: 700 6.5vh 'Ecriture', 'Bulle', system-ui; color: #fff; -webkit-text-stroke: 0.2em var(--c); paint-order: stroke fill; }
 .choix-niveau .facile { --c: #3fb54a; } .choix-niveau .moyen { --c: #f0a11a; } .choix-niveau .difficile { --c: #e2474f; }

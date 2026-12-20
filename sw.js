@@ -8,10 +8,10 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-48a4614093';
+const VERSION = 'petits-ateliers-f9f0e2c3cc';
 const FICHIERS = {
  "./": "2912416fa560",
- "CREDITS.md": "0e4cd010f744",
+ "CREDITS.md": "e75f5427d62c",
  "atelier.html": "45f9232d4cb3",
  "chamboule.html": "60a43ce83ede",
  "index.html": "2912416fa560",
@@ -175,12 +175,12 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "2cda1cdde5b1",
+ "css/style.css": "1fc7ea028e73",
  "essai3d/chamboule.js": "9783cc6af442",
  "essai3d/fond2d.js": "95678e70a809",
  "essai3d/moteur.js": "4ee96bc3a2e2",
  "essai3d/scene.js": "77b73f7c69aa",
- "essai3d/style3d.css": "6094bdb41776",
+ "essai3d/style3d.css": "9634852b8567",
  "essai3d/vehicules.js": "7f17bc764166",
  "essai3d/lib/LICENSE": "e64e644435ab",
  "essai3d/lib/three.module.min.js": "512c8b83df15",
@@ -205,10 +205,10 @@ const FICHIERS = {
  "essai3d/modeles/vehicules/v-pelleteuse.glb": "61712bfaf8bd",
  "essai3d/modeles/vehicules/v-pickup.glb": "94934d7110c6",
  "essai3d/modeles/vehicules/v-voiture.glb": "accfb9d456ba",
+ "essai3d/polices/DancingScript.ttf": "a54f708272bd",
  "essai3d/polices/Fredoka-Bold.ttf": "cc70a76bf8ce",
- "essai3d/polices/OFL-Pacifico.txt": "91eea74adfcb",
+ "essai3d/polices/OFL-DancingScript.txt": "ee5aafafdbd5",
  "essai3d/polices/OFL.txt": "45f92c63bae7",
- "essai3d/polices/Pacifico-Regular.ttf": "baca1fca7fe7",
  "essai3d/textures/artist_workshop_1k.hdr": "1e594e1dad10",
  "essai3d/textures/plywood_diff.jpg": "3adb4a4cbe84",
  "essai3d/textures/plywood_nor.jpg": "29505577f30a",
@@ -255,7 +255,7 @@ const FICHIERS = {
  "js/sons.js": "ad612c334efa",
  "js/textes.js": "e8f78dc4af21",
  "js/voix.js": "b1d36d588e0c",
- "js/ecrans/accueil.js": "133f85d56086"
+ "js/ecrans/accueil.js": "e8b140cbd8c5"
 };
 
 self.addEventListener('install', e => {

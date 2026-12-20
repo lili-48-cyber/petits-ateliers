@@ -157,7 +157,7 @@ Mondes en 3D (`jeu/atelier.html`, `jeu/chamboule.html`, `jeu/vehicules.html`) :
 - Les musiques `jeu/assets/musique/*.mp3` (accueil, atelier, chamboule-tout, véhicules, bravo) ont été créées pour ce jeu avec Suno (abonnement à préciser), pour un usage familial non commercial.
 
 - Police **Fredoka** (© The Fredoka Project Authors, licence SIL Open Font License), copiée dans `jeu/essai3d/polices/` avec sa licence.
-- Police **Pacifico** (© The Pacifico Project Authors, licence SIL Open Font License), copiée dans `jeu/essai3d/polices/` avec sa licence (`OFL-Pacifico.txt`).
+- Police **Dancing Script** (© The Dancing Script Project Authors, licence SIL Open Font License), copiée dans `jeu/essai3d/polices/` avec sa licence (`OFL-DancingScript.txt`).
 - Le personnage `jeu/essai3d/modeles/personnages/heros.glb` est un modèle original fait dans Blender pour ce jeu (`outils/blender/modeles.py`).
 - Les 7 véhicules `jeu/essai3d/modeles/vehicules/*.glb` sont des modèles originaux faits dans Blender pour ce jeu (`outils/blender/modeles.py`). La ville, le stand du chamboule-tout et leurs décors sont dessinés directement dans le code.
 

@@ -6,8 +6,8 @@
   --jaune: #ffd84a;
   --bleu: #2f7de1;
 }
-/* Police « écriture » Pacifico (licence libre OFL) : une cursive ronde comme dans les livres pour enfants */
-@font-face { font-family: 'Ecriture'; src: url(../essai3d/polices/Pacifico-Regular.ttf) format('truetype'); }
+/* Police « écriture » Dancing Script (licence libre OFL), en gras : une cursive comme dans les livres pour enfants */
+@font-face { font-family: 'Ecriture'; src: url(../essai3d/polices/DancingScript.ttf) format('truetype'); font-weight: 400 700; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
@@ -88,14 +88,14 @@ body.sur-accueil #btn-maison { display: none; }
 .monde img { position: absolute; width: 118px; height: 118px; }
 .monde img.a { left: 12px; top: 24px; transform: rotate(-12deg); }
 .monde img.b { right: 12px; top: 52px; transform: rotate(10deg); }
-.monde .mot { left: 50%; bottom: -70px; font-size: 40px; -webkit-text-stroke: 9px var(--c); white-space: nowrap; }
+.monde .mot { left: 50%; bottom: -70px; font-size: 46px; -webkit-text-stroke: 9px var(--c); white-space: nowrap; }
 @keyframes flotte { 50% { transform: translateY(-14px); } }
 
 /* Mots d'habillage : en écriture cursive de livre pour enfants, jamais nécessaires pour jouer */
 .mot {
   position: absolute; z-index: 30; pointer-events: none;
   font-family: 'Ecriture', "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
-  font-weight: 400; white-space: nowrap;
+  font-weight: 700; white-space: nowrap;
   color: #ffffff; paint-order: stroke fill; -webkit-text-stroke: 10px #2f5fb3;
   text-shadow: 0 6px 0 rgba(30, 40, 80, 0.25);
   transform: translateX(-50%); text-align: center;
