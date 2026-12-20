@@ -8,7 +8,7 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-d438f31691';
+const VERSION = 'petits-ateliers-3467f5bb74';
 const FICHIERS = {
  "./": "16f75326aa1a",
  "CREDITS.md": "9cdf1fff9764",
@@ -170,13 +170,13 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "5726881654a9",
+ "css/style.css": "0e4280c633d1",
  "decors/accueil.svg": "1f4ef5f78a87",
  "essai3d/chamboule.js": "3baa2a62124b",
  "essai3d/fond2d.js": "c8bd61bf04d5",
  "essai3d/moteur.js": "4ee96bc3a2e2",
- "essai3d/scene.js": "6d1ab07973d3",
- "essai3d/style3d.css": "dae77b68aa88",
+ "essai3d/scene.js": "d6d5afd0e4f3",
+ "essai3d/style3d.css": "fa29d16b5d9e",
  "essai3d/vehicules.js": "7f17bc764166",
  "essai3d/lib/LICENSE": "e64e644435ab",
  "essai3d/lib/three.module.min.js": "512c8b83df15",

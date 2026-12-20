@@ -5,7 +5,7 @@ import {
   LEGER, OMBRE, ESSAI_AUTO,
 } from './moteur.js';
 import { decorPeint } from './fond2d.js';
-import { sons, debloquer } from '../js/sons.js';
+import { sons, debloquer, jouerMusique } from '../js/sons.js';
 import { dire, repeter } from '../js/voix.js';
 import { etat, sauver } from '../js/etat.js';
 
@@ -526,6 +526,7 @@ async function demarrer() {
   if (!ESSAI_AUTO) await new Promise(r => document.getElementById('demarrer').addEventListener('pointerdown', r, { once: true }));
   document.getElementById('demarrer').remove();
   debloquer();
+  jouerMusique('atelier');
   await allerPlan(PLANS.large, 2200);
 
   for (;;) {

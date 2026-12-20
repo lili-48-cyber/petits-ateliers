@@ -16,9 +16,10 @@
     #demarrer img { width: 30vh; height: 30vh; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(0,0,0,0.35)); animation: respire 1.6s ease-in-out infinite; }
     #chargement { position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%); color: #fff; font: 600 20px system-ui; z-index: 11; }
     @keyframes respire { 50% { transform: scale(1.08); } }
-    .bouton3d { position: fixed; top: 2vh; z-index: 6; width: 14vh; height: 14vh; border: none; background: none; padding: 0; }
+    .bouton3d { position: fixed; bottom: 2vh; z-index: 6; width: 14vh; height: 14vh; border: none; background: none; padding: 0; }
     .bouton3d img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35)); transition: transform .15s; }
     .bouton3d:active img { transform: scale(0.9); }
+    /* Tous les boutons sont en bas : l'enfant tient la tablette par le haut sans rien toucher par erreur */
     #retour { left: 2vh; }
     #repeter { right: 2vh; }
     /* Les noms posés sur les objets 3D (outils, objets, protections) */
@@ -28,13 +29,13 @@
       transform: translate(-50%, -50%); transition: opacity .3s; }
     .etiquette3d.cachee { opacity: 0; }
     /* Réglage du son : petit bouton en bas à gauche, qui ouvre un panneau */
-    #son { position: fixed; left: 2vh; bottom: 2vh; z-index: 6; width: 9vh; height: 9vh; border: none; border-radius: 50%;
+    #son { position: fixed; left: 18vh; bottom: 4.5vh; z-index: 6; width: 9vh; height: 9vh; border: none; border-radius: 50%;
       background: rgba(255,255,255,0.8); box-shadow: 0 4px 10px rgba(0,0,0,0.2); padding: 1.2vh; }
     #son img, #muet img { width: 100%; height: 100%; object-fit: contain; }
     .barre { position: absolute; inset: 0; display: none; }
     .coupe .barre { display: block; }
     .barre::after { content: ''; position: absolute; left: 10%; right: 10%; top: 46%; height: 10%; background: #ff4d5e; border-radius: 5px; transform: rotate(-45deg); box-shadow: 0 0 0 3px #fff; }
-    #panneau-son { position: fixed; left: 2vh; bottom: 13vh; z-index: 7; display: none; align-items: center; gap: 2.5vh;
+    #panneau-son { position: fixed; left: 18vh; bottom: 15vh; z-index: 7; display: none; align-items: center; gap: 2.5vh;
       background: rgba(255,255,255,0.95); border-radius: 4vh; padding: 2vh 3vh; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     #panneau-son.ouvert { display: flex; }
     #muet { position: relative; width: 11vh; height: 11vh; border: none; background: none; padding: 0; }
