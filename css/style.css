@@ -40,9 +40,9 @@ img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
   filter: drop-shadow(0 8px 10px rgba(30, 40, 80, 0.3)); cursor: pointer;
 }
 .btn-rond img { width: 100%; height: 100%; }
-/* Tous les boutons sont en bas : l'enfant tient la tablette par le haut sans rien toucher par erreur */
-#btn-maison { left: 24px; bottom: 24px; }
-#btn-repeter { right: 24px; bottom: 24px; }
+/* Les boutons sont groupés en haut à droite : maison (menu), puis répéter */
+#btn-maison { right: 178px; top: 24px; }
+#btn-repeter { right: 24px; top: 24px; }
 .btn-rond:active { transform: scale(0.92); }
 body.sur-accueil #btn-maison { display: none; }
 

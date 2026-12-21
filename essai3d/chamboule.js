@@ -169,34 +169,49 @@ const JOUETS = { o: ours, l: lapin, k: canard };   // les peluches et le canard 
 
 // Une boîte : [colonne (en largeurs de boîte, 0 = centre), rangée (0 = posée sur l'étagère), type]
 // type : c = conserve, p = carton, s = surprise (un cadeau)
-const pyramide = (n, x0 = 0, type = 'c') => {
+const pyramide = (n, x0 = 0, type = 'c', r0 = 0) => {
   const b = [];
-  for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) b.push([x0 - (n - r - 1) / 2 + i, r, type === 'mix' ? ((i + r) % 3 ? 'c' : 'p') : type]);
+  for (let r = 0; r < n; r++) for (let i = 0; i < n - r; i++) b.push([x0 - (n - r - 1) / 2 + i, r0 + r, type === 'mix' ? ((i + r) % 3 ? 'c' : 'p') : type]);
   return b;
 };
 const mur = (larg, haut, x0, type = 'p') => {
   const b = [];
-  for (let r = 0; r < haut; r++) for (let i = 0; i < larg; i++) b.push([x0 - (larg - 1) / 2 + i, r, type]);
+  for (let r = 0; r < haut; r++) for (let i = 0; i < larg; i++) b.push([x0 - (larg - 1) / 2 + i, r, type === 'mix' ? ((i + r) % 2 ? 'c' : 'p') : type]);
   return b;
 };
+/** Une tour : h boîtes empilées en colonne x. */
+const tour = (x, h, type = 'c') => Array.from({ length: h }, (_, r) => [x, r, type === 'mix' ? (r % 2 ? 'p' : 'c') : type]);
+/** Des tours côte à côte, de hauteurs données (un escalier, une montagne, une ville…). */
+const tours = (hauteurs, x0 = 0, type = 'c', ecart = 1) =>
+  hauteurs.flatMap((h, k) => tour(x0 + (k - (hauteurs.length - 1) / 2) * ecart, h, type));
 const surprise = (b, k = 1) => { b.filter(x => x[1] === Math.max(...b.map(y => y[1]))).slice(0, k).forEach(x => { x[2] = 's'; }); return b; };
 const FORMES = [
   () => pyramide(2),                                                    // 3 boîtes
+  () => tours([1, 2, 1], 0, 'c', 1.6),                                  // trois petites tours
   () => pyramide(3),                                                    // 6
-  () => [...mur(2, 2, -1.6, 'p'), ...pyramide(2, 1.6)],                 // des cartons d'un côté, des conserves de l'autre
-  () => surprise(pyramide(4)),                                          // 10, avec une surprise en haut
-  () => [...mur(3, 2, -2.2, 'p'), ...mur(1, 3, 2.2, 'c')],              // un mur et une tour
+  () => [...tours([1, 2, 3], -1.2, 'mix'), ...tour(2.2, 2, 'p')],       // un escalier et une tour
+  () => [...mur(3, 2, 0, 'p'), ...surprise(pyramide(3, 0, 'c', 2))],    // une maison avec son toit
+  () => tours([1, 2, 3, 2, 1], 0, 'mix'),                               // une montagne
+  () => [...tour(-2.2, 3, 'p'), ...mur(3, 2, 0, 'c'), ...tour(2.2, 3, 'p')],   // un château
   () => [...pyramide(3, -2.1), ...surprise(pyramide(3, 2.1, 'p'))],     // deux pyramides
-  () => surprise(pyramide(5, 0, 'mix'), 1),                             // 15, mélangées
+  () => tours([2, 4, 1, 3, 2], 0, 'mix', 1.35),                         // une ville de tours
   () => [...mur(2, 3, -3.4, 'p'), ...pyramide(4), ...mur(1, 4, 3.4, 'c')],
-  () => [...surprise(pyramide(4, -2.6)), ...surprise(pyramide(4, 2.6, 'p'))],
+  () => surprise(pyramide(5, 0, 'mix'), 1),                             // 15, mélangées
+  () => [...mur(4, 2, 0, 'mix'), ...surprise(pyramide(4, 0, 'c', 2))],  // une grande maison
+  () => [...tours([1, 2, 3], -2.6, 'p'), ...surprise(pyramide(3, 0.4)), ...tours([3, 2, 1], 3.4, 'p')],   // deux escaliers et une pyramide
   () => surprise(pyramide(6, 0, 'mix'), 2),                             // 21
 ];
-/** La pyramide numéro n : d'abord la liste, ensuite de grandes pyramides mélangées. */
+const GRANDES = [
+  () => [...surprise(pyramide(4, -2.6, 'mix')), ...surprise(pyramide(4, 2.6, 'mix'))],
+  () => [...mur(5, 2, 0, 'mix'), ...surprise(pyramide(5, 0, 'c', 2), 2)],
+  () => tours([1, 3, 2, 5, 2, 3, 1], 0, 'mix'),
+  () => [...tour(-3, 4, 'p'), ...mur(4, 2, 0, 'c'), ...surprise(pyramide(2, 0, 'p', 2)), ...tour(3, 4, 'p')],
+  () => surprise(pyramide(6, 0, 'mix'), 3),
+];
+/** La forme numéro n : d'abord la liste, ensuite de grandes formes au hasard. */
 function forme(n) {
   if (n < FORMES.length) return FORMES[n]();
-  const k = n - FORMES.length;
-  return k % 2 ? [...surprise(pyramide(4, -2.6, 'mix')), ...surprise(pyramide(4, 2.6, 'mix'))] : surprise(pyramide(6, 0, 'mix'), 3);
+  return GRANDES[Math.floor(Math.random() * GRANDES.length)]();
 }
 /** Des jouets à la place de certaines boîtes : de plus en plus au fil des pyramides et selon le niveau.
  *  Cubes à lettres n'importe où ; peluches et canards seulement là où rien n'est posé dessus. */

@@ -8,7 +8,7 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-f9f0e2c3cc';
+const VERSION = 'petits-ateliers-1c264fd8a4';
 const FICHIERS = {
  "./": "2912416fa560",
  "CREDITS.md": "e75f5427d62c",
@@ -175,12 +175,12 @@ const FICHIERS = {
  "assets/voix/m3_voit_porte.mp3": "12d1b4cbd087",
  "assets/voix/m3_voit_roue.mp3": "34183cd1fb78",
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
- "css/style.css": "1fc7ea028e73",
- "essai3d/chamboule.js": "9783cc6af442",
+ "css/style.css": "e7618ded772a",
+ "essai3d/chamboule.js": "5da657c9a35f",
  "essai3d/fond2d.js": "95678e70a809",
  "essai3d/moteur.js": "4ee96bc3a2e2",
- "essai3d/scene.js": "77b73f7c69aa",
- "essai3d/style3d.css": "9634852b8567",
+ "essai3d/scene.js": "51f33eda7c55",
+ "essai3d/style3d.css": "307a33375aaa",
  "essai3d/vehicules.js": "7f17bc764166",
  "essai3d/lib/LICENSE": "e64e644435ab",
  "essai3d/lib/three.module.min.js": "512c8b83df15",
@@ -236,9 +236,9 @@ const FICHIERS = {
  "img/icone-hautparleur.png": "306770d90a0f",
  "img/icone-lecture.png": "dfb0b76a43dd",
  "img/icone-maison.png": "6b2e64442a09",
- "img/icone-maison.svg": "a22cea72684a",
- "img/icone-repeter.svg": "6ae6c3920a49",
- "img/icone-son.svg": "913bb23fa986",
+ "img/icone-maison.svg": "858770286dc6",
+ "img/icone-repeter.svg": "e9dc49fdd8b2",
+ "img/icone-son.svg": "90d8d902a681",
  "img/locked.png": "23a0856ec92b",
  "img/mechanic.png": "298401105f0e",
  "img/rock.png": "c5da47e0a520",

@@ -702,12 +702,12 @@ function finBravo(o, phrase) {
 }
 
 let modeleLunettes, modeleCasque, modeleGant;
-let heros, protections;
+let heros, protections, marche;
 const POS_HEROS = new THREE.Vector3(2.12, 0.3, -0.7);     // à droite de l'établi, sur un petit marchepied (la place libre de l'image)
 const POS_HEROS_PRES = new THREE.Vector3(1.3, 0.78, -2.0);   // pendant le gros plan : derrière le bout droit de l'établi, il regarde par-dessus
 
 function installerHeros() {
-  const marche = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.4), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.7 }));
+  marche = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.4), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.7 }));
   marche.position.set(POS_HEROS.x, 0.15, POS_HEROS.z); marche.castShadow = marche.receiveShadow = true; scene.add(marche);
   heros = creerHeros(0.85);
   heros.groupe.position.copy(POS_HEROS);
@@ -749,43 +749,66 @@ function mettreGants(t, gants) {
 }
 
 let nomsProtections = false;
-/** Écran 2.2 : l'enfant met ses lunettes, son casque et ses gants. */
+/** Isole quelques objets sur un fond uni (rien d'autre à l'écran : plus facile pour un enfant de 3 ans).
+ *  Rend une fonction qui remet tout comme avant. */
+function isoler(gardes, couleur = '#dcefff') {
+  const caches = scene.children.filter(o => o.visible && !o.isLight && !gardes.includes(o));
+  caches.forEach(o => { o.visible = false; });
+  D.uni(couleur);
+  return () => { caches.forEach(o => { o.visible = true; }); D.uni(null); };
+}
+
+// les protections, bien en vue sur le fond uni : en rangée à gauche de l'enfant, un peu au-dessus du sol
+const RANGEE_PROTECTIONS = { lunettes: [1.05, 1.0, -0.7], casque: [1.45, 1.05, -0.7], gants: [1.25, 0.62, -0.7] };
+
+/** Écran 2.2 : l'enfant met ses lunettes, son casque et ses gants (sur un fond uni, comme le quiz de la fin). */
 async function mettreProtections() {
   protections.forEach(p => {
     if (p.gants) { p.gants.forEach((g, i) => { p.objet.add(g); g.position.set(i ? 0.09 : -0.09, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(i ? 1 : -1, 1, 1); }); }
-    scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...p.depart); p.objet.quaternion.identity(); p.objet.scale.setScalar(TAILLE_MUR);
+    scene.attach(p.objet); p.objet.visible = true; p.objet.position.set(...RANGEE_PROTECTIONS[p.nom]); p.objet.quaternion.identity(); p.objet.scale.setScalar(1.15);
   });
   protections.forEach(p => { p.pris = false; });
+  versDecor(D);
+  const remettre = isoler([heros.groupe, marche, ...protections.map(p => p.objet)]);
   nomsProtections = true;
-  await allerPlan(D.rectAutour(new THREE.Vector3(1.8, 1.05, -1.5), 1250), 1500);   // le tableau vert et l'enfant
+  await allerPlan(D.rectAutour(new THREE.Vector3(1.6, 0.9, -0.7), 1300), 1000);
+  // elles se dandinent un peu pour attirer l'œil
+  const t0 = performance.now();
+  const dandine = () => protections.forEach((p, k) => { if (!p.pris) p.objet.rotation.z = Math.sin((performance.now() - t0) / 300 + k) * 0.15; });
+  aChaqueImage.push(dandine);
   protections.forEach(p => briller(p.objet, true));
   dire('m1_proteger');
   const restants = new Set(protections);
+  let voix = Promise.resolve();
   while (restants.size) {
     const p = await attendreToucher([...restants]);
     restants.delete(p);
     p.pris = true;                                    // son nom s'efface dès qu'on l'a touchée
+    p.objet.rotation.z = 0;
     briller(p.objet, false);
     sons.succes();
     montrerMot(p.mot);
     if (p.gants) {
       // les gants volent vers les mains, puis chacun se met au bout d'un bras
       const mains = heros.groupe.localToWorld(new THREE.Vector3(0, 0.35, 0.1));
-      await Promise.all([voler(p.objet, mains, heros.groupe.quaternion.clone(), 900, 0.3), animer(900, e => p.objet.scale.setScalar(TAILLE_MUR + (1 - TAILLE_MUR) * e))]);
+      await Promise.all([voler(p.objet, mains, heros.groupe.quaternion.clone(), 600, 0.25), animer(600, e => p.objet.scale.setScalar(1.15 - 0.15 * e))]);
       mettreGants(heros, p.gants);
     } else {
       const cible = heros.groupe.localToWorld(placeSurHeros(heros, p.nom));
-      await Promise.all([voler(p.objet, cible, heros.groupe.quaternion.clone(), 900, 0.3), animer(900, e => p.objet.scale.setScalar(TAILLE_MUR + (1 - TAILLE_MUR) * e))]);
+      await Promise.all([voler(p.objet, cible, heros.groupe.quaternion.clone(), 600, 0.25), animer(600, e => p.objet.scale.setScalar(1.15 - 0.15 * e))]);
       heros.os.attach(p.objet);                        // accroché à la tête : il suit les mouvements de l'enfant
     }
     heros.jouer('emote-yes', { fois: true });
-    await dire(`m1_${p.nom}`);
+    voix = dire(`m1_${p.nom}`);                        // on peut toucher la suivante sans attendre la fin de la phrase
   }
+  aChaqueImage.splice(aChaqueImage.indexOf(dandine), 1);
+  await voix;
   nomsProtections = false;
   sons.etoile();
   lancerConfettis(heros.groupe.localToWorld(new THREE.Vector3(0, 1.1, 0)));
   heros.jouer('jump', { fois: true });
   await dire('m1_protege_ok');
+  remettre();
 }
 
 // ------------------------------------------------------------------ le rangement : la caisse à outils, la prise et le câble
