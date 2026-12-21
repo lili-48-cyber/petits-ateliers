@@ -8,7 +8,7 @@
 //  - les fichiers sont toujours redemandés au site, jamais une vieille copie gardée par le navigateur ;
 //  - si la mise à jour est coupée (plus d'Internet, jeu fermé), l'ancienne version reste intacte
 //    et la mise à jour recommence la fois suivante.
-const VERSION = 'petits-ateliers-1c264fd8a4';
+const VERSION = 'petits-ateliers-4d91d24364';
 const FICHIERS = {
  "./": "2912416fa560",
  "CREDITS.md": "e75f5427d62c",
@@ -177,11 +177,11 @@ const FICHIERS = {
  "assets/voix/m3_voit_roue_ok.mp3": "387d2b0da5cf",
  "css/style.css": "e7618ded772a",
  "essai3d/chamboule.js": "5da657c9a35f",
- "essai3d/fond2d.js": "95678e70a809",
+ "essai3d/fond2d.js": "5b1dbfc0a992",
  "essai3d/moteur.js": "4ee96bc3a2e2",
- "essai3d/scene.js": "51f33eda7c55",
+ "essai3d/scene.js": "b37607f40124",
  "essai3d/style3d.css": "307a33375aaa",
- "essai3d/vehicules.js": "7f17bc764166",
+ "essai3d/vehicules.js": "21300f77094d",
  "essai3d/lib/LICENSE": "e64e644435ab",
  "essai3d/lib/three.module.min.js": "512c8b83df15",
  "essai3d/lib/addons/loaders/GLTFLoader.js": "72125f26c5de",
@@ -213,11 +213,38 @@ const FICHIERS = {
  "essai3d/textures/plywood_diff.jpg": "3adb4a4cbe84",
  "essai3d/textures/plywood_nor.jpg": "29505577f30a",
  "essai3d/textures/plywood_rough.jpg": "9baaba54dfab",
- "fonds/accueil.jpg": "62e8ec325207",
+ "fonds/accueil.jpg": "5c685777b234",
  "fonds/atelier-etabli.jpg": "8cf5d2ded9c2",
  "fonds/atelier.jpg": "99a60669ada3",
+ "fonds/calme.jpg": "ce785d368115",
  "fonds/chamboule.jpg": "bec9595d0afc",
  "fonds/village.jpg": "f215d70dd5ea",
+ "fonds/vehicules/action-bus.jpg": "509341116c81",
+ "fonds/vehicules/action-charger.jpg": "a2624968a2da",
+ "fonds/vehicules/action-construire.jpg": "5acc87e2e5c1",
+ "fonds/vehicules/action-creuser.jpg": "c579a67fa932",
+ "fonds/vehicules/action-ecole.jpg": "dcdd6358e793",
+ "fonds/vehicules/action-essence.jpg": "3f773bced109",
+ "fonds/vehicules/action-foin.jpg": "39905da4d88c",
+ "fonds/vehicules/action-legumes.jpg": "afd2807984dd",
+ "fonds/vehicules/action-roue.jpg": "341bdbe23db6",
+ "fonds/vehicules/f1-arrivee.jpg": "0c2c37539622",
+ "fonds/vehicules/f1-circuit.jpg": "c2b92be02194",
+ "fonds/vehicules/f1-depart.jpg": "fc0a30aa8701",
+ "fonds/vehicules/f1-piste.jpg": "4f459c1b73ac",
+ "fonds/vehicules/f1-stand.jpg": "9f4e16712549",
+ "fonds/vehicules/lieu-carriere.jpg": "a6091c230340",
+ "fonds/vehicules/lieu-champs.jpg": "d8ad7192d61f",
+ "fonds/vehicules/lieu-chantier.jpg": "575659970fc2",
+ "fonds/vehicules/lieu-ecole.jpg": "70a3095cedc8",
+ "fonds/vehicules/lieu-ferme.jpg": "a51054df1c18",
+ "fonds/vehicules/lieu-garage.jpg": "91a54a085bc8",
+ "fonds/vehicules/lieu-magasin.jpg": "eb3fdf6cbe03",
+ "fonds/vehicules/lieu-montagne.jpg": "feb5f771d291",
+ "fonds/vehicules/lieu-station.jpg": "24ce27a10657",
+ "fonds/vehicules/lieu-ville.jpg": "ced84fe5f42b",
+ "fonds/vehicules/panorama.jpg": "f901dc1b2f7d",
+ "fonds/vehicules/route-feu.jpg": "c3dbcbeed61d",
  "icones/icone-192.png": "8f8af155d2bd",
  "icones/icone-512.png": "736941d0e75c",
  "img/automobile.png": "f232b18424e4",
@@ -253,9 +280,9 @@ const FICHIERS = {
  "js/main.js": "8575fdeefe36",
  "js/parent.js": "b001874b4b22",
  "js/sons.js": "ad612c334efa",
- "js/textes.js": "e8f78dc4af21",
+ "js/textes.js": "2f7c8c1296a1",
  "js/voix.js": "b1d36d588e0c",
- "js/ecrans/accueil.js": "e8b140cbd8c5"
+ "js/ecrans/accueil.js": "015f4566e384"
 };
 
 self.addEventListener('install', e => {

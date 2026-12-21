@@ -751,7 +751,7 @@ function mettreGants(t, gants) {
 let nomsProtections = false;
 /** Isole quelques objets sur un fond uni (rien d'autre à l'écran : plus facile pour un enfant de 3 ans).
  *  Rend une fonction qui remet tout comme avant. */
-function isoler(gardes, couleur = '#dcefff') {
+function isoler(gardes, couleur = 'fonds/calme.jpg') {
   const caches = scene.children.filter(o => o.visible && !o.isLight && !gardes.includes(o));
   caches.forEach(o => { o.visible = false; });
   D.uni(couleur);
@@ -1006,7 +1006,7 @@ async function jeuSecurite() {
   // un fond uni et rien d'autre que les deux petites scènes : plus facile à comprendre pour un enfant de 3 ans
   const caches = [heros.groupe, prise, fiche, cable, ...Object.values(outils).map(o => o.pivot)].filter(o => o?.visible);
   caches.forEach(o => { o.visible = false; });
-  D.uni('#dcefff');
+  D.uni('fonds/calme.jpg');
   await allerPlan({ pos: new THREE.Vector3(0.05, 1.75, -0.05), cible: new THREE.Vector3(0.05, 1.25, -1.4) }, 1400);
   caisse.visible = false;
   await dire('m1_secu_intro');

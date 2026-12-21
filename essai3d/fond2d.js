@@ -53,8 +53,10 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
     camera.fov = fov; camera.aspect = l / h;
     camera.setViewOffset(pleineL, pleineH, x, y, W, H);
     camera.updateProjectionMatrix();
-    fond.style.backgroundSize = `${pleineL}px ${pleineH}px`;
-    fond.style.backgroundPosition = `${-x}px ${-y}px`;
+    if (!couleurUnie) {               // (un fond calme garde son propre cadrage)
+      fond.style.backgroundSize = `${pleineL}px ${pleineH}px`;
+      fond.style.backgroundPosition = `${-x}px ${-y}px`;
+    }
     fond.style.filter = flou > 0.05 ? `blur(${flou}px)` : '';
   }
   addEventListener('resize', appliquerVue);
@@ -88,11 +90,29 @@ export function decorPeint({ url, l, h, fov = 22, pos, cible = new THREE.Vector3
   function uni(couleur) {
     couleurUnie = couleur;
     fond.style.transition = 'background-color .6s';
-    fond.style.backgroundImage = couleur ? 'none' : `url(${actif?.url || url})`;
-    if (couleur) fond.style.backgroundColor = couleur; else fond.style.removeProperty('background-color');
+    const image = couleur && /\.(jpg|png|webp)$/.test(couleur);     // une image calme (fonds/calme.jpg) ou une couleur
+    fond.style.backgroundImage = image ? `url(${couleur})` : couleur ? 'none' : `url(${actif?.url || url})`;
+    if (image) { fond.style.backgroundSize = 'cover'; fond.style.backgroundPosition = 'center'; }
+    if (couleur && !image) fond.style.backgroundColor = couleur; else fond.style.removeProperty('background-color');
+    if (!couleur) (actif || moi).appliquerVue();
   }
 
-  const moi = { url, l, h, sol, surMur, versImage, echelle, appliquerVue, allerPlan, rectAutour, uni, activer, actif: () => actif === moi, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
+  /** Un point 3D sur le rayon d'un pixel, à « dist » mètres de la caméra (pour poser quelque chose devant ce qui est peint). */
+  function pointVue(px, py, dist) {
+    rayon.setFromCamera(new THREE.Vector2(px / l * 2 - 1, -(py / h * 2 - 1)), camBase);
+    return rayon.ray.at(dist, new THREE.Vector3());
+  }
+  /** Combien de mètres fait un pixel de l'image, à « dist » mètres de la caméra. */
+  const mParPx = dist => 2 * dist * Math.tan(fov * Math.PI / 360) / h;
+  /** Montre tout de suite un rectangle de l'image (sans glisser). */
+  function cadrer(rect) { Object.assign(vue, rect); flou = 0; appliquerVue(); }
+  /** Change l'image (une autre image peinte avec la même vue : un autre lieu vu de côté…). */
+  function changer(u) {
+    url = u; moi.url = u;
+    if (actif === moi && !couleurUnie) fond.style.backgroundImage = `url(${u})`;
+  }
+
+  const moi = { url, l, h, sol, pointVue, mParPx, cadrer, changer, regard: () => camBase.quaternion.clone(), surMur, versImage, echelle, appliquerVue, allerPlan, rectAutour, uni, activer, actif: () => actif === moi, position: () => POS.clone(), TOUT: { x: 0, y: 0, w: l, h } };
   if (!actif) { actif = moi; fond.style.backgroundImage = `url(${url})`; }   // le premier décor créé est celui qu'on voit
   return moi;
 }

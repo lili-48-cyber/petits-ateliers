@@ -82,12 +82,7 @@ const LIEUX = {
 for (const l of Object.values(LIEUX)) {
   l.points = l.chemin.map(([x, y]) => sol(x, y));
   l.bout = l.points[l.points.length - 1].clone();
-  let best = 0;
-  BOUCLE.forEach((p, i) => { if (p.distanceTo(l.points[0]) < BOUCLE[best].distanceTo(l.points[0])) best = i; });
-  l.jonction = best;
   l.dehors = l.bout.clone().sub(l.points[l.points.length - 2]).setY(0).normalize();   // la direction qui s'éloigne de la route
-  l.cote = V(-l.dehors.z, 0, l.dehors.x);
-  l.centre = l.bout.clone().addScaledVector(l.dehors, 1.5);
 }
 const DEPART = BOUCLE.reduce((b, p, i) => (p.distanceTo(sol(830, 568)) < BOUCLE[b].distanceTo(sol(830, 568)) ? i : b), 0);
 
@@ -171,41 +166,8 @@ function tasDe(couleur, r = 0.35) {
   return o.parent;
 }
 
-/** Un endroit peint sur l'image qu'on peut toucher : un anneau lumineux apparaît quand il faut le toucher. */
-function cible2D(px, py, r = 0.5) {
-  const g = new THREE.Group();
-  const anneau = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 10, 40), new THREE.MeshStandardMaterial({ color: '#ffe14d', emissive: '#ffd21f', emissiveIntensity: 1 }));
-  anneau.rotation.x = Math.PI / 2; anneau.position.y = 0.05; anneau.visible = false;
-  g.add(anneau);
-  g.userData.anneau = anneau;
-  g.position.copy(sol(px, py));
-  scene.add(g);
-  return g;
-}
-
-/** Ce qui vit sur la carte : des choses peintes à toucher, et quelques objets 3D (vaches, soleil, maison du chantier). */
-const DECORS = {};
-function construireCarte() {
-  eclairageHDRI('essai3d/textures/artist_workshop_1k.hdr', 0.8);
-  scene.background = null;
-  rendu.shadowMap.enabled = false;              // pas de vraies ombres : des taches douces sous les objets
-  const soleil = new THREE.DirectionalLight('#fff1d6', 2.6);
-  soleil.position.set(-6, 12, 7);
-  scene.add(soleil);
-  scene.add(new THREE.HemisphereLight('#eaf6ff', '#6a8a4a', 1.1));
-  appliquerVue();
-  DECORS.ville = { maisons: [cible2D(1395, 520, 0.6)] };
-  DECORS.ecole = { batiment: cible2D(1010, 700, 0.7) };
-  DECORS.station = { pompe: cible2D(230, 385, 0.4) };
-  DECORS.magasin = { batiment: cible2D(150, 560, 0.6) };
-  DECORS.garage = { batiment: cible2D(470, 720, 0.6) };
-  DECORS.montagne = { sapin: cible2D(1235, 140, 0.4) };
-  DECORS.ferme = { vaches: [[320, 255, 0.6], [262, 268, -0.4]].map(([x, y, r]) => { const v = vache(); v.position.copy(sol(x, y)); v.rotation.y = r; ombre(v, 0.7, 0.4); scene.add(v); return v; }) };
-  const dalle = new THREE.Group();
-  maille(new THREE.BoxGeometry(1.0, 0.06, 0.8), mate('#c9ccd3'), [0, 0.03, 0], dalle);
-  dalle.position.copy(sol(1420, 385)); scene.add(dalle);
-  DECORS.chantier = { maison: dalle };
-  // le soleil souriant, qui flotte au-dessus des champs
+/** Le soleil souriant (sur la carte, et dans le ciel des champs). */
+function soleilSourire() {
   const s = new THREE.Group();
   const visage = toile(256, 256, (c, l) => {
     c.fillStyle = '#ffd23f'; c.fillRect(0, 0, l, l);
@@ -220,16 +182,32 @@ function construireCarte() {
     const r = maille(new THREE.ConeGeometry(0.07, 0.25, 12), new THREE.MeshBasicMaterial({ color: '#ffb81f' }), [Math.cos(i / 12 * 6.283) * 0.6, Math.sin(i / 12 * 6.283) * 0.6, 0], s);
     r.rotation.z = i / 12 * 6.283 - Math.PI / 2;
   }
+  return s;
+}
+
+/** Ce qui vit sur la carte : quelques objets 3D (vaches, soleil). */
+function construireCarte() {
+  eclairageHDRI('essai3d/textures/artist_workshop_1k.hdr', 0.8);
+  scene.background = null;
+  rendu.shadowMap.enabled = false;              // pas de vraies ombres : des taches douces sous les objets
+  const soleil = new THREE.DirectionalLight('#fff1d6', 2.6);
+  soleil.position.set(-6, 12, 7);
+  scene.add(soleil);
+  scene.add(new THREE.HemisphereLight('#eaf6ff', '#6a8a4a', 1.1));
+  appliquerVue();
+  [[320, 255, 0.6], [262, 268, -0.4]].forEach(([x, y, r]) => { const v = vache(); v.position.copy(sol(x, y)); v.rotation.y = r; ombre(v, 0.7, 0.4); scene.add(v); });
+  // le soleil souriant, qui flotte au-dessus des champs
+  const s = soleilSourire();
   s.position.copy(sol(600, 175)).add(V(0, 1.6, 0));
   s.lookAt(POS_CAM);
   scene.add(s);
-  DECORS.champs = { soleil: s };
 }
 
 // ------------------------------------------------------------------ les véhicules
 
 const ECHELLE_V = 0.18;          // les modèles Blender font ~7 unités de long : ~1,3 m dans la ville
 const TAILLE_HEROS = 0.3;
+const A_PIED = 1.6;              // à pied dans les lieux peints, les gens sont plus grands (assis dans un véhicule : taille normale)
 const VEHICULES = {
   bus: { mot: 'Bus', securite: ['ceinture'], couleur: '#ff5a5f' },
   voiture: { mot: 'Voiture', securite: ['ceinture'], couleur: '#ff4d5e' },
@@ -280,15 +258,91 @@ function preparerVehicule(id, gltf) {
 /** Fait tourner les roues d'une distance d. */
 function rouler(veh, d) { veh.art.roues?.forEach(r => { r.rotation.x += d / (r.userData.rayon || 0.15); }); }
 
-// ------------------------------------------------------------------ les vues
+// ------------------------------------------------------------------ les vues : la carte, et des images peintes pour chaque moment
 
 const VUE_VILLE = { x: 0, y: 0, w: IMG.l, h: IMG.h };
 const VUE_CHOIX = { x: 470, y: 250, w: 760, h: 428 };     // le parc au milieu de la boucle
-let suivi = null;            // (la caméra ne suit plus le véhicule : on voit tout le village)
-/** Plan sur un lieu : le véhicule garé et le décor, en plus grand. */
-function planLieu(lieu) {
-  const l = LIEUX[lieu];
-  return rectAutour(l.bout.clone().addScaledVector(l.dehors, 0.6), 640);
+
+// Les autres décors sont rangés loin de la carte (chacun son coin du monde 3D) : on ne voit que ce qui est posé dessus.
+// Vue de côté (la route en bas, le lieu derrière) : les lieux, les gros plans des actions, le stand, l'arrivée.
+const COTE = decorPeint({ url: 'fonds/vehicules/lieu-ville.jpg', l: 1600, h: 900, fov: 30, pos: V(60, 1.0, 8), cible: V(60, 0.3, 0) });
+COTE.echelle(600, 720, 1000, 720, 1.3);           // un véhicule (~1,3 m) mesure environ 400 pixels sur la route
+// Le panorama du village, vu de côté : le trajet d'un lieu à l'autre
+const PANO = decorPeint({ url: 'fonds/vehicules/panorama.jpg', l: 1792, h: 1008, fov: 30, pos: V(120, 1.0, 8), cible: V(120, 0.3, 0) });
+PANO.echelle(600, 800, 960, 800, 1.3);
+const Y_PANO = 800;                                  // la voie du bas
+const vuePano = x => ({ x, y: 1008 - 731, w: 1300, h: 731 });
+// Vue du conducteur (la route droit devant) : le feu rouge, le passage piéton, la piste de F1, le départ
+const DEVANT = decorPeint({ url: 'fonds/vehicules/route-feu.jpg', l: 1600, h: 900, fov: 40, pos: V(200, 1.2, 7), cible: V(200, 0.35, 0) });
+// cadré un peu à droite (on roule sur la voie de droite) : le feu, en haut à droite de l'image, ne passe pas sous les boutons
+const VUE_ROUTE = { x: 560, y: 0, w: 1040, h: 585 };
+
+/** Un voile blanc pour passer d'une image à l'autre sans à-coup. */
+const voile = document.createElement('div');
+voile.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .28s;z-index:3';
+document.body.appendChild(voile);
+/** Ce qui est posé dans la scène en cours (retiré quand on change d'image). */
+let locaux = [];
+function local(o, parent = scene) { parent.add(o); locaux.push(o); return o; }
+/** Garde un objet d'une scène à l'autre (chargé dans la benne, assis dans le bus…). */
+function garder(o) { locaux = locaux.filter(x => x !== o); temporaires.push(o); return o; }
+
+/** Une image chargée d'avance (sinon le fond resterait vide un instant). */
+const imagesPretes = {};
+const prete = url => (imagesPretes[url] ||= new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = url; }));
+
+/** Passe à un autre décor (et une autre image) : voile blanc, on range la scène, on prépare la suivante. */
+async function vers(decor, image, rect, preparer) {
+  voile.style.opacity = 1;
+  await Promise.all([attendre(300), prete(image || decor.url)]);
+  locaux.forEach(o => o.removeFromParent());
+  locaux = [];
+  if (image) decor.changer(image);
+  decor.activer();
+  decor.cadrer(rect || decor.TOUT);
+  await preparer?.();
+  voile.style.opacity = 0;
+  await attendre(150);
+}
+
+/** Le véhicule vu de côté, qui regarde vers la droite. */
+function deCote(veh, decor, px, py) {
+  veh.v.visible = true;
+  veh.v.position.copy(decor.sol(px, py));
+  veh.v.rotation.set(0, Math.PI / 2, 0);
+}
+/** Le véhicule roule de côté, d'un pixel à l'autre de l'image. */
+function rouleCote(veh, decor, px0, px1, py, duree, adoucir) {
+  let avant = decor.sol(px0, py);
+  return animer(duree, e => {
+    const p = decor.sol(px0 + (px1 - px0) * e, py);
+    rouler(veh, p.distanceTo(avant));
+    avant = p;
+    veh.v.position.copy(p);
+  }, adoucir);
+}
+/** Un endroit peint qu'on peut toucher : un anneau lumineux, face à nous, apparaît quand il faut le toucher. */
+function ciblePeinte(decor, px, py, rpx = 60, dist = 5) {
+  const g = local(new THREE.Group());
+  const r = rpx * decor.mParPx(dist);
+  const anneau = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.09, 10, 40), new THREE.MeshBasicMaterial({ color: '#ffe14d' }));
+  anneau.visible = false;
+  g.add(anneau);
+  g.userData.anneau = anneau;
+  g.position.copy(decor.pointVue(px, py, dist));
+  g.quaternion.copy(decor.regard());
+  return g;
+}
+/** Une lampe qui s'allume par-dessus une lampe peinte (feu rouge, feux de départ). */
+function lampe(decor, px, py, rpx, couleur, dist = 3) {
+  const g = local(new THREE.Group());
+  const r = rpx * decor.mParPx(dist);
+  maille(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: couleur }), [0, 0, 0], g);
+  maille(new THREE.CircleGeometry(r * 1.7, 32), new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.35, depthWrite: false }), [0, 0, -0.001], g);
+  g.position.copy(decor.pointVue(px, py, dist));
+  g.quaternion.copy(decor.regard());
+  g.visible = false;
+  return g;
 }
 
 // ------------------------------------------------------------------ toucher (avec la consigne, la lueur et l'aide)
@@ -315,47 +369,7 @@ async function tous(objets, consigne, surChaque) {
   }
 }
 
-// ------------------------------------------------------------------ le trajet sur la route
-
-/** Les points du trajet : du lieu où l'on est (ou d'un point de la boucle) jusqu'au lieu d'arrivée. */
-function cheminVers(depuis, lieu) {
-  const pts = [];
-  let i0;
-  if (typeof depuis === 'string') { pts.push(...LIEUX[depuis].points.map(p => p.clone()).reverse()); i0 = LIEUX[depuis].jonction; } else i0 = depuis;
-  const i1 = LIEUX[lieu].jonction, n = BOUCLE.length;
-  const avant = (i1 - i0 + n) % n, arriere = (i0 - i1 + n) % n;
-  const pas = avant <= arriere ? 1 : -1;
-  for (let k = 0, i = i0; k <= Math.min(avant, arriere); k++, i = (i + pas + n) % n) pts.push(BOUCLE[i].clone());
-  pts.push(...LIEUX[lieu].points.map(p => p.clone()));
-  // on enlève les points trop proches (jonctions), sinon la courbe fait des boucles
-  const propres = pts.filter((p, k) => k === 0 || p.distanceTo(pts[k - 1]) > 0.05);
-  return new THREE.CatmullRomCurve3(propres, false, 'centripetal', 0.3);
-}
-
-/** Avance le véhicule le long de la courbe, de la distance d0 à d1 (en mètres). */
-function avancerSur(veh, courbe, d0, d1, vitesse = 2.4) {
-  const L = courbe.getLength();
-  const duree = Math.abs(d1 - d0) / vitesse * 1000;
-  let avant = d0, t0 = performance.now();
-  return animer(Math.max(duree, 300), e => {
-    const d = d0 + (d1 - d0) * e;
-    const u = Math.min(0.9999, Math.max(0, d / L));
-    courbe.getPointAt(u, veh.v.position);
-    veh.v.position.y = 0;
-    // il regarde un peu plus loin sur la route, et tourne en douceur (pas de saut dans les virages)
-    const loin = Math.min(1, u + 0.45 / L);
-    const cible = courbe.getPointAt(loin).setY(0);
-    if (loin >= 1) cible.add(courbe.getTangentAt(1).setY(0).normalize().multiplyScalar(0.45));
-    const maintenant = performance.now(), dt = Math.min(0.05, (maintenant - t0) / 1000); t0 = maintenant;
-    if (cible.distanceToSquared(veh.v.position) > 1e-6) {
-      const q0 = veh.v.quaternion.clone();
-      veh.v.lookAt(cible);
-      const q1 = veh.v.quaternion.clone();
-      veh.v.quaternion.copy(q0).slerp(q1, 1 - Math.exp(-10 * dt));
-    }
-    rouler(veh, d - avant); avant = d;
-  });
-}
+// ------------------------------------------------------------------ le trajet : le véhicule traverse le village (panorama vu de côté)
 
 function feuTricolore() {
   const g = new THREE.Group();
@@ -378,81 +392,77 @@ function fleche3d() {
   return g;
 }
 
-/** Le trajet vers un lieu, avec un feu rouge ou un passage piéton en chemin. */
-async function rouler_vers(m, lieu, evenement) {
+/** Du lieu où l'on est au lieu suivant : le panorama défile ; en chemin, peut-être un feu rouge ou des piétons. */
+async function trajet(m, evenement) {
   const veh = m.veh;
-  const courbe = cheminVers(m.ici ?? DEPART, lieu);
-  const L = courbe.getLength();
-  suivi = veh;
+  const avance = (px0, px1, vx0, vx1, duree) => Promise.all([
+    PANO.allerPlan(vuePano(vx1), duree),
+    rouleCote(veh, PANO, px0, px1, Y_PANO, duree),
+  ]);
+  const milieu = evenement ? 850 : 1550, vueMilieu = evenement ? 230 : 492;
+  await vers(PANO, null, vuePano(0), () => deCote(veh, PANO, 250, Y_PANO));
   sons.vroum();
-  let d = 0;
-  const aRetirer = [];
-  if (evenement) {
-    const dEv = L * 0.5;
-    const u = dEv / L;
-    const p = courbe.getPointAt(u), t = courbe.getTangentAt(u).setY(0).normalize();
-    const droite = V(-t.z, 0, t.x);
-    if (evenement === 'feu') {
-      const feu = temporaire(feuTricolore());
-      aRetirer.push(feu);
-      feu.position.copy(p).addScaledVector(droite, 0.75);
-      feu.lookAt(feu.position.clone().sub(t));
-      await avancerSur(veh, courbe, d, dEv - 0.9); d = dEv - 0.9;
-      await allerPlan(rectAutour(p, 700), 800);
-      montrerMot('Stop !');
-      await dire('m3_feu_rouge');
-      let rouge = true;
-      const attendreVert = e => { if (rouge && e.isPrimary) dire('m3_feu_attend', { consigne: false }); };
-      rendu.domElement.addEventListener('pointerdown', attendreVert);
-      await attendre(3500);
-      rouge = false;
-      rendu.domElement.removeEventListener('pointerdown', attendreVert);
-      feu.etat('vert');
-      sons.succes();
-      await toucher([feu], 'm3_feu_vert');
-      sons.vroum();
-    } else {
-      // le passage piéton : des bandes blanches sur la route, deux piétons traversent
-      const zebre = temporaire(new THREE.Group());
-      aRetirer.push(zebre);
-      for (let k = -3; k <= 3; k++) {
-        const b = maille(new THREE.BoxGeometry(0.1, 0.012, 0.5), new THREE.MeshBasicMaterial({ color: '#ffffff' }), [0, 0.02, 0], zebre);
-        b.position.addScaledVector(droite, k * 0.15);
-      }
-      zebre.position.copy(p);
-      zebre.lookAt(p.clone().add(t));
-      await avancerSur(veh, courbe, d, dEv - 1.0); d = dEv - 1.0;
-      await allerPlan(rectAutour(p, 700), 800);
-      montrerMot('Piétons');
-      sansAttendre(dire('m3_pietons'));
-      const gens = [{ tshirt: '#ff8ad1', short: '#7a4bd6', cheveux: '#e8b04a' }, { tshirt: '#7fd65a', short: '#2f5fb3', cheveux: '#2b1a10', peau: '#c98a5a' }]
-        .map(c => temporaire(creerHeros(TAILLE_HEROS, { couleurs: c }).groupe));
-      await Promise.all(gens.map((g, k) => attendre(k * 500).then(() => {
-        const a = p.clone().addScaledVector(droite, -1.1), b = p.clone().addScaledVector(droite, 1.1);
-        g.lookAt(b.clone().setY(g.position.y));
-        return animer(2600, e => {
-          g.position.lerpVectors(a, b, e);
-          g.position.y = Math.abs(Math.sin(e * Math.PI * 8)) * 0.03;
-          g.lookAt(V(b.x, g.position.y, b.z));
-        }, x => x);
-      })));
-      gens.forEach(g => { g.visible = false; });
-      const fl = temporaire(fleche3d(), veh.v);
-      fl.position.set(0, veh.taille.y + 0.25, 0.2);
-      await toucher([fl], 'm3_repartir');
-      fl.visible = false;
-      sons.vroum();
-    }
+  await avance(250, milieu, 0, vueMilieu, evenement ? 2200 : 4200);
+  if (!evenement) return;
+  await evenementRoute(m, evenement);
+  await vers(PANO, null, vuePano(vueMilieu), () => deCote(veh, PANO, milieu, Y_PANO));
+  sons.vroum();
+  await avance(milieu, 1550, vueMilieu, 492, 2400);
+}
+
+/** La route vue du conducteur : le feu rouge, ou le passage piéton. */
+async function evenementRoute(m, evenement) {
+  const veh = m.veh;
+  await vers(DEVANT, 'fonds/vehicules/route-feu.jpg', VUE_ROUTE, () => { veh.v.visible = false; });
+  if (evenement === 'feu') {
+    // les lampes s'allument par-dessus le feu peint
+    const [rouge, , vert] = [[120, '#ff3b4e'], [185, '#ffb81f'], [250, '#3fd65a']].map(([y, c]) => lampe(DEVANT, 1285, y, 27, c));
+    rouge.visible = true;
+    montrerMot('Stop !');
+    await dire('m3_feu_rouge');
+    let attend = true;
+    const attendreVert = e => { if (attend && e.isPrimary) dire('m3_feu_attend', { consigne: false }); };
+    rendu.domElement.addEventListener('pointerdown', attendreVert);
+    await attendre(3500);
+    attend = false;
+    rendu.domElement.removeEventListener('pointerdown', attendreVert);
+    rouge.visible = false;
+    vert.visible = true;
+    sons.succes();
+    await toucher([vert], 'm3_feu_vert');
+  } else {
+    // deux piétons traversent sur le passage peint
+    montrerMot('Piétons');
+    sansAttendre(dire('m3_pietons'));
+    const gens = [{ tshirt: '#ff8ad1', short: '#7a4bd6', cheveux: '#e8b04a' }, { tshirt: '#7fd65a', short: '#2f5fb3', cheveux: '#2b1a10', peau: '#c98a5a' }]
+      .map(c => local(creerHeros(0.9, { couleurs: c }).groupe));
+    const a = DEVANT.sol(560, 515), b = DEVANT.sol(1480, 515);
+    await Promise.all(gens.map((g, k) => attendre(k * 700).then(() => animer(3200, e => {
+      g.position.lerpVectors(a, b, e);
+      g.position.y = Math.abs(Math.sin(e * Math.PI * 10)) * 0.04;
+      g.lookAt(V(b.x, g.position.y, b.z));
+    }, x => x))));
+    gens.forEach(g => { g.visible = false; });
+    const fl = local(fleche3d());
+    fl.position.copy(DEVANT.sol(1000, 560)).add(V(0, 0.25, 0));
+    fl.rotation.x = -Math.PI / 2;            // elle montre le haut : en avant !
+    fl.scale.setScalar(1.6);
+    await toucher([fl], 'm3_repartir');
+    fl.visible = false;
   }
-  if (evenement) sansAttendre(allerPlan(VUE_VILLE, 900));
-  await avancerSur(veh, courbe, d, L);
-  aRetirer.forEach(o => o.removeFromParent());
-  suivi = null;
-  // garé, tourné vers la route (prêt à repartir)
+  sons.vroum();
+  await DEVANT.allerPlan({ x: 450, y: 180, w: 700, h: 394 }, 900);     // on repart vers le carrefour
+}
+
+/** L'arrivée : le lieu vu de côté (ou directement le gros plan de l'action), le véhicule entre et se gare. */
+async function arriver(m, lieu, image, [gx, gy]) {
+  const veh = m.veh;
+  await vers(COTE, `fonds/vehicules/${image || 'lieu-' + lieu}.jpg`, null, () => deCote(veh, COTE, -350, gy));
+  sons.vroum();
+  await rouleCote(veh, COTE, -350, gx, gy, 1700);
   m.ici = lieu;
   sons.succes();
   montrerMot(LIEUX[lieu].mot);
-  await allerPlan(planLieu(lieu), 1200);
 }
 
 // ------------------------------------------------------------------ le repère du lieu à visiter
@@ -483,28 +493,35 @@ function repere(lieu) {
 function outilsMission(veh, heros) {
   const m = {
     veh, heros, ici: null, charge: [],
-    /** Va à un lieu : vue de la ville, le lieu brille, l'enfant le touche, le véhicule y roule. */
-    async carte(lieu, { evenement = null } = {}) {
+    /**
+     * Va à un lieu : la carte, le lieu brille, l'enfant le touche ; le trajet ; l'arrivée.
+     * image : le gros plan de l'action (fonds/vehicules/<image>.jpg) au lieu de la vue du lieu ; gare : où le véhicule s'arrête (pixels).
+     */
+    async carte(lieu, { evenement = null, image = null, gare = [430, 700] } = {}) {
       if (ESSAI_AUTO) console.log('carte', lieu, evenement);
-      await allerPlan(VUE_VILLE, 1500);
+      const placer = () => {
+        veh.v.visible = true;
+        if (m.ici) { const l = LIEUX[m.ici]; veh.v.position.copy(l.bout); veh.v.lookAt(l.bout.clone().sub(l.dehors)); }
+        else { veh.v.position.copy(BOUCLE[DEPART]); veh.v.lookAt(BOUCLE[(DEPART + 1) % BOUCLE.length]); }
+      };
+      if (D.actif()) { placer(); await allerPlan(VUE_VILLE, 1500); } else await vers(D, null, VUE_VILLE, placer);
       const r = repere(lieu);
       await toucher([r], `m3_aller_${lieu}`);
       r.enlever();
-      await rouler_vers(m, lieu, evenement);
+      await trajet(m, evenement);
+      await arriver(m, lieu, image, gare);
     },
-    /** Un point près du véhicule garé (avant = vers le décor, cote = sur le côté). */
-    pres(avant, cote = 0, y = 0) {
-      const l = LIEUX[m.ici];
-      return l.bout.clone().addScaledVector(l.dehors, avant).addScaledVector(l.cote, cote).add(V(0, y, 0));
-    },
-    /** Pose un objet près du véhicule garé (retiré à la fin de la mission). */
-    poserPres(o, avant, cote = 0) {
-      temporaire(o).position.copy(m.pres(avant, cote));
+    /** Le point du sol sous un pixel de l'image du lieu. */
+    sol: (px, py) => COTE.sol(px, py),
+    /** Pose un objet sur le sol peint (retiré quand on quitte le lieu). */
+    poser(o, px, py) {
+      local(o).position.copy(COTE.sol(px, py));
       o.rotation.y = Math.random() * 6;
       return o;
     },
     /** Un objet saute dans la benne (et roule ensuite avec le véhicule). */
     async dansBenne(o) {
+      garder(o);
       const k = m.charge.length;
       const cible = veh.cargaison.localToWorld(V(((k % 3) - 1) * 1.0, Math.floor(k / 3) * 0.7, 0));
       await voler(o, cible, o.quaternion.clone(), 600, 0.6);
@@ -513,12 +530,13 @@ function outilsMission(veh, heros) {
       sons.chargement();
     },
     /** Vide la benne vers un point. */
-    async viderVers(point, { garder = false } = {}) {
+    async viderVers(point, { garder: rester = false } = {}) {
       const objs = m.charge.splice(0);
       await Promise.all(objs.map((o, k) => attendre(k * 150).then(() => {
         scene.attach(o);
+        locaux.push(o);
         return voler(o, point.clone().add(V((k % 3 - 1) * 0.22, 0, Math.floor(k / 3) * 0.2)), o.quaternion.clone(), 650, 0.5);
-      }).then(() => { if (!garder) o.visible = false; })));
+      }).then(() => { if (!rester) o.visible = false; })));
       return objs;
     },
     async bravo(id = 'commun_bravo') { sons.succes(); await dire(id); },
@@ -643,12 +661,14 @@ const MISSIONS = {
       { id: 'briques', mot: 'Briques', fab: () => maille(new THREE.BoxGeometry(0.2, 0.1, 0.1), laque('#d9573f'), [0, 0.05, 0], new THREE.Group()).parent },
       { id: 'planches', mot: 'Planches', fab: () => maille(new THREE.BoxGeometry(0.4, 0.04, 0.12), matiere('plywood'), [0, 0.02, 0], new THREE.Group()).parent },
     ];
-    const maisonChantier = DECORS.chantier.maison;
+    // la maison grandit sur la dalle peinte du chantier (elle reste d'une visite à l'autre)
+    const maisonChantier = new THREE.Group();
+    maisonChantier.scale.setScalar(1.2);
     const couleurs = ['#ff8a7a', '#ffd166', '#7ab8ff'];
     let etages = 0;
     for (const [i, mat] of mats.entries()) {
-      await m.carte('carriere', { evenement: i === 0 ? 'feu' : null });
-      const pile = [0, 1, 2].map(k => m.poserPres(mat.fab(), 1.0, 0.9 + (k - 1) * 0.3));
+      await m.carte('carriere', { evenement: i === 0 ? 'feu' : null, image: 'action-charger', gare: [480, 790] });
+      const pile = [850, 1010, 1170].map(x => m.poser(mat.fab(), x, 790));
       const etiq = etiquette(mat.mot, pile[1], [0, -0.1, 0], { couleur: '#8a5a3a' });
       await toucher(pile, `m3_camion_charger_${mat.id}`);
       etiq.enlever();
@@ -656,7 +676,8 @@ const MISSIONS = {
       for (const o of pile) await m.dansBenne(o);
       await dire('m3_camion_charge');
 
-      await m.carte('chantier');
+      await m.carte('chantier', { image: 'action-construire', gare: [440, 690] });
+      local(maisonChantier).position.copy(m.sol(1020, 520));
       await toucher([m.veh.v], 'm3_camion_vider');
       // la benne se lève, le chargement glisse vers la maison, puis la benne redescend
       const benne = m.veh.art.benne;
@@ -664,9 +685,8 @@ const MISSIONS = {
       sons.chargement();
       await m.viderVers(maisonChantier.localToWorld(V(0, 0.2 + etages * 0.35, 0)));
       animer(700, e => { benne.rotation.x = -0.9 * (1 - e); });
-      const etage = maille(new THREE.BoxGeometry(0.9, 0.35, 0.7), laque(couleurs[etages]), [0, 0.06 + 0.175 + etages * 0.35, 0], maisonChantier);
+      const etage = maille(new THREE.BoxGeometry(0.9, 0.35, 0.7), laque(couleurs[etages]), [0, 0.175 + etages * 0.35, 0], maisonChantier);
       [-0.25, 0.25].forEach(x => maille(new THREE.BoxGeometry(0.16, 0.14, 0.02), VITRE, [x, 0, 0.36], etage));
-      temporaires.push(etage);
       etages++;
       etage.scale.setScalar(0.01);
       await animer(500, e => etage.scale.setScalar(0.01 + e * 0.99));
@@ -675,14 +695,15 @@ const MISSIONS = {
     }
     // la maison est finie : un toit et un drapeau
     const toit = toitPrisme(1.05, 0.4, 0.85, laque('#e2474f'));
-    toit.position.y = 0.06 + etages * 0.35;
-    maisonChantier.add(toit); temporaires.push(toit);
+    toit.position.y = etages * 0.35;
+    maisonChantier.add(toit);
     const drapeau = new THREE.Group();
     maille(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 8), mate('#4a4e59'), [0, 0.25, 0], drapeau);
     maille(new THREE.PlaneGeometry(0.25, 0.16), new THREE.MeshStandardMaterial({ color: '#3fd65a', side: THREE.DoubleSide }), [0.13, 0.42, 0], drapeau);
     drapeau.position.y = toit.position.y + 0.38;
-    maisonChantier.add(drapeau); temporaires.push(drapeau);
+    maisonChantier.add(drapeau);
     sauter(maisonChantier);
+    lancerConfettis(maisonChantier.localToWorld(V(0, 1.4, 0)));
     const etiq = etiquette('Maison', maisonChantier, [0, 1.6, 0], { couleur: '#e2474f' });
     await m.fin('m3_camion_fin');
     etiq.enlever();
@@ -692,16 +713,17 @@ const MISSIONS = {
   async bus(m) {
     await dire('m3_bus_assis');
     const arrets = [
-      { lieu: 'ville', gens: [{ tshirt: '#ff8ad1', short: '#7a4bd6', cheveux: '#e8b04a' }, { tshirt: '#ffd23f', short: '#4a4e59', cheveux: '#2b1a10', peau: '#c98a5a' }], evenement: 'pieton' },
-      { lieu: 'montagne', gens: [{ tshirt: '#ffffff', short: '#2f5fb3', cheveux: '#d9d9d9' }, { tshirt: '#a98bff', short: '#ff8ad1', cheveux: '#a8552a' }], evenement: null },
-      { lieu: 'champs', gens: [{ tshirt: '#7fd65a', short: '#8a5a3a', cheveux: '#c9c9c9', peau: '#f0c08a' }], evenement: 'feu' },
+      { lieu: 'ville', image: 'action-bus', gare: [500, 770], places: [[1040, 625], [1180, 625]], gens: [{ tshirt: '#ff8ad1', short: '#7a4bd6', cheveux: '#e8b04a' }, { tshirt: '#ffd23f', short: '#4a4e59', cheveux: '#2b1a10', peau: '#c98a5a' }], evenement: 'pieton' },
+      { lieu: 'montagne', places: [[860, 600], [1000, 600]], gens: [{ tshirt: '#ffffff', short: '#2f5fb3', cheveux: '#d9d9d9' }, { tshirt: '#a98bff', short: '#ff8ad1', cheveux: '#a8552a' }], evenement: null },
+      { lieu: 'champs', places: [[820, 600]], gens: [{ tshirt: '#7fd65a', short: '#8a5a3a', cheveux: '#c9c9c9', peau: '#f0c08a' }], evenement: 'feu' },
     ];
     const passagers = [];
     for (const a of arrets) {
-      await m.carte(a.lieu, { evenement: a.evenement });
+      await m.carte(a.lieu, { evenement: a.evenement, image: a.image, gare: a.gare });
       const gens = a.gens.map((c, k) => {
         const p = creerHeros(TAILLE_HEROS, { couleurs: c });
-        m.poserPres(p.groupe, 0.2, 0.9 + k * 0.4);
+        m.poser(p.groupe, ...a.places[k]);
+        p.groupe.scale.setScalar(A_PIED);
         p.groupe.lookAt(m.veh.v.position.clone().setY(0));
         p.groupe.userData.perso = p;
         return p.groupe;
@@ -711,7 +733,8 @@ const MISSIONS = {
         const place = m.veh.places[passagers.length];
         const hanche = p.asseoir(true);
         const cible = m.veh.v.localToWorld(place.clone().add(V(0, -hanche, 0)));
-        await voler(g, cible, m.veh.v.getWorldQuaternion(new THREE.Quaternion()), 700, 0.4);
+        await Promise.all([voler(g, cible, m.veh.v.getWorldQuaternion(new THREE.Quaternion()), 700, 0.4), animer(700, e => g.scale.setScalar(A_PIED + (1 - A_PIED) * e))]);
+        garder(g);
         m.veh.v.attach(g);
         passagers.push(p);
         p.jouer('coucou', { fois: true });
@@ -719,7 +742,7 @@ const MISSIONS = {
         await dire('m3_bonjour');
       });
     }
-    await m.carte('ville');
+    await m.carte('ville', { image: 'action-bus', gare: [500, 770] });
     await toucher([m.veh.v], 'm3_bus_porte');
     const porte = m.veh.art.porte;
     await animer(500, e => { porte.position.z += (-0.17 * e - (porte.userData.ouv || 0)); porte.userData.ouv = -0.17 * e; });
@@ -727,7 +750,8 @@ const MISSIONS = {
     await Promise.all(passagers.map((p, k) => attendre(k * 250).then(async () => {
       scene.attach(p.groupe);
       p.asseoir(false);
-      await voler(p.groupe, m.pres(0.3, 0.8 + k * 0.35), p.groupe.quaternion.clone(), 700, 0.4);
+      await Promise.all([voler(p.groupe, m.sol(930 + k * 110, 625), p.groupe.quaternion.clone(), 700, 0.4), animer(700, e => p.groupe.scale.setScalar(1 + (A_PIED - 1) * e))]);
+      p.groupe.lookAt(m.veh.v.position.clone().setY(0));
       p.jouer('coucou', { fois: true });
     })));
     await m.fin('m3_bus_fin');
@@ -741,14 +765,14 @@ const MISSIONS = {
       sons.chargement();
       await animer(450, e => { bras1.rotation.x = 0.35 * (1 - e); bras2.rotation.x = 0.3 * (1 - e); godet.rotation.x = 0.6 * (1 - e) - 0.4 * Math.sin(e * Math.PI); });
     };
-    await m.carte('chantier', { evenement: 'feu' });
+    await m.carte('chantier', { evenement: 'feu', image: 'action-creuser', gare: [470, 760] });
     await dire('m3_pelle_attention');
-    // le sol à creuser, devant la pelleteuse
-    const zone = m.poserPres(new THREE.Group(), 0.9, -0.2);
-    zone.rotation.y = 0;
+    // le sol à creuser, devant la pelleteuse ; la terre s'entasse sur le tas peint
+    const zone = local(new THREE.Group());
+    zone.position.copy(m.sol(930, 585));
     const terrain = maille(new THREE.CircleGeometry(0.6, 40), mate('#c49a6c'), [0, 0.012, 0], zone);
     terrain.rotation.x = -Math.PI / 2; terrain.castShadow = false;
-    const terre = m.poserPres(tasDe('#a8703f', 0.25), 1.6, 0.7);
+    const terre = m.poser(tasDe('#a8703f', 0.25), 690, 585);
     sansAttendre(dire('m3_pelle_creuser'));
     for (let trous = 1; trous <= 5; trous++) {
       surInactivite(() => { repeter(); sauter(m.veh.v, 0.05); });
@@ -760,9 +784,9 @@ const MISSIONS = {
           if (!ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), p)) return;
           if (p.distanceTo(zone.position) > 1.4) return;       // tolérant : tout près du terrain compte
           rendu.domElement.removeEventListener('pointerdown', f);
-          const local = zone.worldToLocal(p.clone());
-          local.clampLength(0, 0.5);
-          const trou = maille(new THREE.CircleGeometry(0.09, 24), mate('#5a3a1a'), [local.x, 0.016, local.z], zone);
+          const ici = zone.worldToLocal(p.clone());
+          ici.clampLength(0, 0.5);
+          const trou = maille(new THREE.CircleGeometry(0.09, 24), mate('#5a3a1a'), [ici.x, 0.016, ici.z], zone);
           trou.rotation.x = -Math.PI / 2; trou.castShadow = false;
           r();
         };
@@ -777,9 +801,9 @@ const MISSIONS = {
     }
     await m.bravo();
 
-    await m.carte('carriere');
-    const cailloux = [0, 1, 2].map(k => m.poserPres(caillou(1.4), 1.0, 0.8 + (k - 1) * 0.35));
-    const montagne = m.poserPres(tasDe('#9aa0ad', 0.25), 1.6, 0.2);
+    await m.carte('carriere', { gare: [400, 720] });
+    const cailloux = [830, 980, 1130].map(x => m.poser(caillou(1.4), x, 665));
+    const montagne = m.poser(tasDe('#9aa0ad', 0.25), 1330, 650);
     for (let k = 0; k < 3; k++) {
       const c = await toucher(cailloux.filter(o => o.visible), k === 0 ? 'm3_pelle_tas' : null);
       await creuser();
@@ -793,52 +817,53 @@ const MISSIONS = {
   // 🛻 « Aider à la ferme »
   async pickup(m) {
     await m.carte('champs', { evenement: 'feu' });
-    const foin = [0, 1, 2].map(k => m.poserPres(botte(), 0.9, -0.6 + k * 0.6));
+    const foin = [780, 960, 1140].map(x => m.poser(botte(), x, 600));
     await tous(foin, 'm3_pick_foin', async o => { await m.dansBenne(o); sons.succes(); });
-    await m.carte('ferme');
+    await m.carte('ferme', { image: 'action-foin', gare: [330, 800] });
+    const vaches = [[600, 640, -0.3], [1480, 700, 0.4]].map(([x, y, r]) => { const v = m.poser(vache(), x, y); v.rotation.y = r; return v; });
     await toucher([m.veh.v], 'm3_pick_livrer_foin');
-    await m.viderVers(m.pres(0.9, 0.8), { garder: true });
-    DECORS.ferme.vaches.forEach(v => sauter(v));
+    await m.viderVers(m.sol(1060, 650), { garder: true });
+    vaches.forEach(v => sauter(v));
     await dire('m3_pick_meuh');
 
     await m.carte('champs');
-    const legumes = [['#ff8a1f', 'carotte'], ['#ff3b4e', 'tomate'], ['#c9a46a', 'patate']].map(([c, f], k) => m.poserPres(cagette(c, f), 0.9, -0.6 + k * 0.6));
+    const legumes = [['#ff8a1f', 'carotte'], ['#ff3b4e', 'tomate'], ['#c9a46a', 'patate']].map(([c, f], k) => m.poser(cagette(c, f), 780 + k * 180, 600));
     await tous(legumes, 'm3_pick_legumes', async o => { await m.dansBenne(o); sons.succes(); });
-    await m.carte('magasin');
+    await m.carte('magasin', { image: 'action-legumes', gare: [1150, 800] });
     await toucher([m.veh.v], 'm3_pick_livrer_legumes');
-    await m.viderVers(DECORS.magasin.batiment.position.clone().add(V(0, 0.2, 0)));
-    sauter(DECORS.magasin.batiment);
+    const etal = m.sol(420, 610);
+    await m.viderVers(etal, { garder: true });
+    lancerConfettis(etal.clone().add(V(0, 0.4, 0)));
     await dire('m3_pick_merci');
     await m.fin('m3_pick_fin');
   },
 
   // 🚗 « La journée en voiture »
   async voiture(m) {
-    await m.carte('station', { evenement: 'feu' });
-    await toucher([DECORS.station.pompe], 'm3_voit_pompe');
+    await m.carte('station', { evenement: 'feu', image: 'action-essence', gare: [330, 800] });
+    const pompe = ciblePeinte(COTE, 860, 260, 110);
+    await toucher([pompe], 'm3_voit_pompe');
     sons.glouglou();
     await attendre(500);
     sons.glouglou();
     montrerMot('Glou glou');
     await dire('m3_voit_plein');
 
-    await m.carte('ecole', { evenement: 'pieton' });
+    await m.carte('ecole', { evenement: 'pieton', image: 'action-ecole', gare: [330, 790] });
     await toucher([m.veh.v], 'm3_voit_porte');
-    const enfant = creerHeros(TAILLE_HEROS, { couleurs: { tshirt: '#ff8ad1', short: '#ffd23f', cheveux: '#a8552a' } });
-    temporaire(enfant.groupe).position.copy(m.pres(0, 0.5));
-    const porte = DECORS.ecole.batiment.position.clone();
+    const enfant = creerHeros(TAILLE_HEROS * A_PIED, { couleurs: { tshirt: '#ff8ad1', short: '#ffd23f', cheveux: '#a8552a' } });
+    const depart = m.sol(560, 760), porte = m.sol(1055, 505);
+    local(enfant.groupe).position.copy(depart);
     enfant.groupe.lookAt(porte.clone().setY(0));
-    await animer(1300, e => { enfant.groupe.position.lerpVectors(m.pres(0, 0.5), porte.clone().lerp(m.pres(0, 0.5), 0.35), e); enfant.groupe.position.y = Math.abs(Math.sin(e * Math.PI * 6)) * 0.03; });
+    await animer(2200, e => { enfant.groupe.position.lerpVectors(depart, porte, e); enfant.groupe.position.y = Math.abs(Math.sin(e * Math.PI * 9)) * 0.03; });
+    enfant.groupe.lookAt(COTE.position().setY(0));
     enfant.jouer('coucou', { fois: true });
-    sauter(DECORS.ecole.batiment, 0.06);
+    lancerConfettis(porte.clone().add(V(0, 0.5, 0)));
     await dire('m3_voit_bonne_journee');
 
     await m.carte('magasin');
-    const caddie = new THREE.Group();
-    maille(new THREE.BoxGeometry(0.34, 0.2, 0.24), laque('#c9d6ea', { metalness: 0.6, roughness: 0.3 }), [0, 0.26, 0], caddie);
-    [[-0.13, -0.09], [0.13, -0.09], [-0.13, 0.09], [0.13, 0.09]].forEach(([x, z]) => maille(new THREE.SphereGeometry(0.03, 12, 8), mate('#2b2e36'), [x, 0.03, z], caddie));
-    maille(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), laque('#ff4d5e'), [-0.2, 0.36, 0], caddie).rotation.x = Math.PI / 2;
-    m.poserPres(caddie, 0.3, 1.1);
+    // les courses vont dans le caddie peint, devant le magasin
+    const caddie = m.sol(1450, 560).add(V(0, 0.25, 0));
     const courses = [
       maille(new THREE.ConeGeometry(0.04, 0.18, 12), laque('#ff8a1f'), [0, 0.04, 0], new THREE.Group()).parent,
       maille(new THREE.SphereGeometry(0.07, 20, 14), laque('#ff3b4e'), [0, 0.07, 0], new THREE.Group()).parent,
@@ -846,17 +871,18 @@ const MISSIONS = {
     ];
     courses[0].children[0].rotation.z = Math.PI / 2;
     courses[2].children[0].rotation.z = Math.PI / 2;
-    courses.forEach((c, k) => m.poserPres(c, 1.0, -0.2 + k * 0.4));
-    await tous(courses, 'm3_voit_courses', async (c, k) => {
-      await voler(c, caddie.position.clone().add(V((k - 1) * 0.08, 0.36, 0)), c.quaternion.clone(), 550, 0.4);
-      sauter(caddie, 0.05);
+    courses.forEach((c, k) => { m.poser(c, 820 + k * 150, 615); c.scale.setScalar(1.5); });
+    await tous(courses, 'm3_voit_courses', async c => {
+      await voler(c, caddie, c.quaternion.clone(), 650, 0.5);
+      c.visible = false;
+      lancerConfettis(caddie.clone());
       sons.succes();
     });
     await m.bravo();
 
-    await m.carte('garage');
-    const meca = creerHeros(TAILLE_HEROS, { couleurs: { tshirt: '#2f5fb3', short: '#2f5fb3', cheveux: '#2b2e36' } });
-    temporaire(meca.groupe).position.copy(m.pres(0.4, 0.8));
+    await m.carte('garage', { image: 'action-roue', gare: [820, 770] });
+    const meca = creerHeros(TAILLE_HEROS * A_PIED, { couleurs: { tshirt: '#2f5fb3', short: '#2f5fb3', cheveux: '#2b2e36' } });
+    local(meca.groupe).position.copy(m.sol(420, 700));
     meca.groupe.lookAt(m.veh.v.position.clone().setY(0));
     const roue = m.veh.art.roues[0];
     roue.scale.y = 0.65;
@@ -871,131 +897,131 @@ const MISSIONS = {
   // 🏍️ « La balade »
   async moto(m) {
     await m.carte('montagne', { evenement: 'feu' });
-    const s = DECORS.montagne.sapin;
-    const oiseau = temporaire(new THREE.Group());
+    const s = ciblePeinte(COTE, 1232, 320, 70);
+    const oiseau = local(new THREE.Group());
     maille(new THREE.SphereGeometry(0.06, 16, 12), laque('#4aa8ff'), [0, 0, 0], oiseau);
     maille(new THREE.ConeGeometry(0.015, 0.04, 8), laque('#ffa53a'), [0, 0, 0.07], oiseau).rotation.x = Math.PI / 2;
-    oiseau.position.copy(s.position).add(V(0.1, 0.75, 0.15));
+    oiseau.position.copy(COTE.pointVue(1215, 245, 5));
+    oiseau.scale.setScalar(1.6);
     await toucher([s], 'm3_moto_sapin');
-    animer(800, (_, t) => { s.rotation.z = Math.sin(t * Math.PI * 4) * 0.12 * (1 - t); }, x => x);
     sons.etoile();
+    lancerConfettis(s.position.clone());
     const p0 = oiseau.position.clone();
-    sansAttendre(animer(1600, e => { oiseau.position.copy(p0).add(V(e * 2, e * 2.5, -e)); oiseau.scale.y = 1 + Math.sin(e * 40) * 0.3; }));
+    sansAttendre(animer(1600, e => { oiseau.position.copy(p0).add(V(e * 2, e * 1.6, -e)); oiseau.scale.y = 1.6 + Math.sin(e * 40) * 0.5; }));
     await dire('m3_moto_oiseau');
 
     await m.carte('ferme');
-    const vache1 = DECORS.ferme.vaches[0];
+    const vache1 = m.poser(vache(), 820, 590);
+    vache1.rotation.y = 0.3;
+    vache1.scale.setScalar(1.4);
     await toucher([vache1], 'm3_moto_vache');
     sauter(vache1);
     await dire('m3_moto_meuh');
 
     await m.carte('champs');
-    await allerPlan(rectAutour(DECORS.champs.soleil.position, 760), 900);
-    await toucher([DECORS.champs.soleil], 'm3_moto_soleil');
-    sauter(DECORS.champs.soleil, 0.2);
-    lancerConfettis(DECORS.champs.soleil.position.clone());
+    // le soleil souriant, dans le ciel peint
+    const soleil = local(soleilSourire());
+    soleil.position.copy(COTE.pointVue(330, 170, 7));
+    soleil.quaternion.copy(COTE.regard());
+    await toucher([soleil], 'm3_moto_soleil');
+    sauter(soleil, 0.2);
+    lancerConfettis(soleil.position.clone());
     sons.etoile();
     await dire('m3_moto_soleil_ok');
 
     await m.carte('ville');
-    const maisonV = DECORS.ville.maisons[0];
+    const maisonV = ciblePeinte(COTE, 1300, 360, 110);
     await toucher([maisonV], 'm3_moto_maison');
     sauter(maisonV);
-    lancerConfettis(maisonV.position.clone().add(V(0, 0.8, 0)));
+    lancerConfettis(maisonV.position.clone());
     await dire('m3_moto_maison_ok');
     await m.fin('m3_moto_fin');
   },
 
-  // 🏎️ « La grande course » (sur la boucle de la ville)
+  // 🏎️ « La grande course » : le circuit, les feux de départ, la piste (doubler), le stand, l'arrivée
   async f1(m) {
     const veh = m.veh;
-    const iDepart = DEPART;
-    const pD = BOUCLE[iDepart];
-    // la ligne de départ à damier, le portique et ses 5 feux
-    const damier = toile(256, 64, (c, l, h) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { c.fillStyle = (x + y) % 2 ? '#ffffff' : '#2b2e36'; c.fillRect(x * 16, y * 16, 16, 16); } });
-    const ligne = temporaire(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.25), new THREE.MeshBasicMaterial({ map: damier })));
-    ligne.rotation.x = -Math.PI / 2; ligne.position.copy(pD).setY(0.025);
-    const portique = temporaire(new THREE.Group());
-    [-0.75, 0.75].forEach(x => maille(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 12), laque('#ffffff'), [x, 0.8, 0], portique));
-    maille(new THREE.BoxGeometry(1.7, 0.22, 0.14), laque('#2b2e36'), [0, 1.55, 0], portique);
-    const lampes = [0, 1, 2, 3, 4].map(k => {
-      const mt = new THREE.MeshStandardMaterial({ color: '#444', emissive: '#ff3b4e', emissiveIntensity: 0 });
-      maille(new THREE.SphereGeometry(0.06, 16, 12), mt, [-0.5 + k * 0.25, 1.55, 0.08], portique);
-      return mt;
-    });
-    portique.position.copy(pD).add(V(0, 0, -0.6));
-    portique.lookAt(pD.clone().add(V(0, 0, 3)));
-    // le stand : une tente rayée, à l'intérieur de la boucle
-    const stand = temporaire(new THREE.Group());
-    const rayures = toile(256, 64, (c, l, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#ff2d3d'; c.fillRect(i * l / 8, 0, l / 8, h); } });
-    maille(new THREE.BoxGeometry(1.3, 0.06, 0.9), new THREE.MeshStandardMaterial({ map: rayures }), [0, 0.9, 0], stand);
-    [[-0.6, -0.4], [0.6, -0.4], [-0.6, 0.4], [0.6, 0.4]].forEach(([x, z]) => maille(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), laque('#ffffff'), [x, 0.45, z], stand));
-    const posStand = pD.clone().add(V(-2.0, 0, -1.3));
-    stand.position.copy(posStand);
-    // la voiture sur la ligne
-    veh.v.position.copy(pD).add(V(0.7, 0, 0));
-    veh.v.lookAt(pD.clone().add(V(-1, 0, 0)));
-    await allerPlan(rectAutour(pD, 640), 1400);
+    await vers(COTE, 'fonds/vehicules/f1-circuit.jpg', null, () => { veh.v.visible = false; });
+    montrerMot('La course');
+    await attendre(1800);
 
-    // 1. les feux de départ
-    await toucher([portique], 'm3_f1_feux');
-    for (const l of lampes) { l.emissiveIntensity = 2.5; l.color.set('#ff3b4e'); sons.bip(); await attendre(650); }
-    lampes.forEach(l => { l.emissive.set('#3fd65a'); l.color.set('#3fd65a'); });
+    // 1. les feux de départ : la voiture sur la ligne, vue de derrière
+    const X = DEVANT.position().x;
+    const placerPiste = x => { veh.v.visible = true; veh.v.position.set(x, 0, 3.2); veh.v.rotation.set(0, Math.PI, 0); };
+    let lampes;
+    await vers(DEVANT, 'fonds/vehicules/f1-depart.jpg', { x: 160, y: 0, w: 1440, h: 810 }, () => {
+      placerPiste(X);
+      lampes = [500, 655, 812, 970, 1128].map(x => lampe(DEVANT, x, 145, 42, '#ff3b4e'));
+    });
+    await toucher([lampes[2]], 'm3_f1_feux');
+    for (const l of lampes) { l.visible = true; sons.bip(); await attendre(650); }
+    lampes.forEach(l => l.traverse(o => o.material?.color.set('#3fd65a')));
     sons.bip(true);
     montrerMot('Partez !');
     sansAttendre(dire('m3_f1_partez'));
     sons.vroum();
+    await DEVANT.allerPlan({ x: 500, y: 250, w: 600, h: 338 }, 900);
 
-    // 2. un tour de piste : toucher la voiture la fait accélérer
-    const tour = (vitesse = 4.2) => {
-      const n = BOUCLE.length;
-      const pts = [];
-      for (let k = 0; k <= n; k += 2) pts.push(BOUCLE[(iDepart - k + n * 2) % n].clone());   // dans le sens où elle regarde
-      const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.3);
-      suivi = veh;
-      const vroum = e => { if (e.isPrimary) { sons.vroum(); lancerConfettis(veh.v.position.clone().add(V(0, 0.3, 0))); } };
-      rendu.domElement.addEventListener('pointerdown', vroum);
-      return avancerSur(veh, c, 0, c.getLength(), vitesse).then(() => { rendu.domElement.removeEventListener('pointerdown', vroum); suivi = null; });
+    // 2. la piste : une voiture devant, on la double (flèche à gauche ou à droite)
+    const rivale = veh.v.clone();
+    rivale.children[veh.v.children.indexOf(heros.groupe)]?.removeFromParent();     // sans l'enfant
+    rivale.traverse(o => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); const hsl = {}; o.material.color.getHSL(hsl); if (hsl.s > 0.4 && (hsl.h < 0.08 || hsl.h > 0.9)) o.material.color.set('#2f7de1'); } });
+    const VOIE = 1.25;
+    let voie = 1;                       // 1 : à droite, -1 : à gauche
+    const course = async doublages => {
+      await vers(DEVANT, 'fonds/vehicules/f1-piste.jpg', null, () => placerPiste(X + VOIE * voie));
+      sons.vroum();
+      for (let k = 0; k < doublages; k++) {
+        // la voiture bleue arrive devant, sur notre voie
+        local(rivale).position.set(X + VOIE * voie, 0, -30);
+        rivale.rotation.set(0, Math.PI, 0);
+        await animer(1800, e => { rivale.position.z = -30 + e * 27; });
+        const libre = -voie;
+        const fl = local(fleche3d());
+        fl.position.set(X + VOIE * libre * 0.9, 0.35, 1.4);
+        fl.rotation.y = libre * Math.PI / 2;
+        fl.scale.setScalar(1.5);
+        await toucher([fl], 'm3_f1_doubler');
+        fl.visible = false;
+        sons.vroum();
+        const x0 = veh.v.position.x, x1 = X + VOIE * libre;
+        // on change de voie, et la voiture bleue reste derrière
+        await Promise.all([
+          animer(700, e => { veh.v.position.x = x0 + (x1 - x0) * e; veh.v.rotation.y = Math.PI - libre * Math.sin(e * Math.PI) * 0.35; rouler(veh, 0.1); }),
+          animer(1600, e => { rivale.position.z = -3 + e * 14; }, x => x * x),
+        ]);
+        voie = libre;
+        montrerMot('Doublée !');
+        sons.succes();
+        await dire('m3_f1_double_ok');
+      }
     };
-    veh.v.position.copy(pD);
-    await allerPlan(VUE_VILLE, 900);
-    await tour();
+    await course(2);
 
     // 3. au stand : changer les 4 pneus
     await dire('m3_f1_stand');
-    await allerPlan(rectAutour(posStand, 600), 1000);
-    await toucher([stand], 'm3_f1_stand_touche');
+    await vers(COTE, 'fonds/vehicules/f1-stand.jpg', null, () => deCote(veh, COTE, -350, 740));
     sons.vroum();
-    const p0 = veh.v.position.clone();
-    await animer(1300, e => { veh.v.position.lerpVectors(p0, posStand.clone().add(V(0, 0, 0.9)), e); rouler(veh, 0.05); });
-    veh.v.lookAt(veh.v.position.clone().add(V(1, 0, 0)));
+    await rouleCote(veh, COTE, -350, 700, 740, 1600);
     let n = 0;
     await tous(veh.art.roues, 'm3_f1_pneus', async r => {
       montrerMot(String(++n));
       await animer(500, e => { r.rotation.x += 0.4; r.scale.setScalar(1 + Math.sin(e * Math.PI) * 0.3); });
       sons.succes();
     });
-    const feu = temporaire(feuTricolore());
-    feu.position.copy(posStand).add(V(0.9, 0, 0.6));
+    const feu = local(feuTricolore());
+    feu.position.copy(COTE.sol(1250, 690));
     feu.etat('vert');
     await toucher([feu], 'm3_f1_sortie');
     sons.vroum();
-    const p1 = veh.v.position.clone();
-    await animer(1000, e => { veh.v.position.lerpVectors(p1, pD, e); rouler(veh, 0.05); });
-    veh.v.lookAt(pD.clone().add(V(-1, 0, 0)));
+    await rouleCote(veh, COTE, 700, 1900, 740, 1200, x => x * x);
 
-    // 4. le dernier tour, le drapeau à damier et la coupe
-    await allerPlan(VUE_VILLE, 900);
-    await tour(4.8);
-    const coupe = temporaire(new THREE.Group());
-    const profil = [[0, 0], [0.12, 0], [0.12, 0.03], [0.04, 0.06], [0.03, 0.18], [0.06, 0.22], [0.14, 0.3], [0.16, 0.42], [0.14, 0.44]].map(([x, y]) => new THREE.Vector2(x, y));
-    maille(new THREE.LatheGeometry(profil, 40), new THREE.MeshPhysicalMaterial({ color: '#ffcc33', metalness: 1, roughness: 0.18 }), [0, 0, 0], coupe);
-    coupe.position.copy(pD).add(V(0, 1.6, -0.6));
-    coupe.scale.setScalar(1.6);
-    const drapeau = temporaire(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.35), new THREE.MeshStandardMaterial({ map: damier, side: THREE.DoubleSide })));
-    drapeau.position.copy(pD).add(V(-0.9, 1.3, -0.6));
-    animer(3000, (_, t) => { drapeau.rotation.y = Math.sin(t * 30) * 0.4; coupe.rotation.y = t * 6; }, x => x);
-    await allerPlan(rectAutour(pD.clone().add(V(0, 1.0, 0)), 640), 900);
+    // 4. le dernier tour, puis l'arrivée : le drapeau à damier et la coupe
+    await course(1);
+    await vers(COTE, 'fonds/vehicules/f1-arrivee.jpg', null, () => deCote(veh, COTE, -350, 800));
+    sons.vroum();
+    await rouleCote(veh, COTE, -350, 640, 800, 1500);
+    lancerConfettis(COTE.pointVue(1050, 300, 5));
     await m.fin('m3_f1_fin');
   },
 };
@@ -1005,6 +1031,7 @@ const MISSIONS = {
 const vehicules = {};
 let heros;
 async function choisir() {
+  if (!D.actif()) await vers(D, null, VUE_VILLE);
   const positions = [[590, 395], [700, 350], [700, 470], [830, 500], [960, 470], [960, 350], [1070, 395]].map(([x, y]) => sol(x, y));
   const etiqs = ORDRE.map((id, i) => {
     const veh = vehicules[id];
@@ -1046,6 +1073,8 @@ async function monter(veh) {
 
 /** Remet tout en place après une mission. */
 function ranger(veh) {
+  locaux.forEach(o => o.removeFromParent());
+  locaux = [];
   temporaires.forEach(o => o.removeFromParent());
   temporaires = [];
   [heros.os, heros.mainG, heros.mainD].forEach(n => [...n.children].forEach(c => { if (!c.name && c.type === 'Group' && !c.isMesh && c.userData.protection !== false) { /* rien */ } }));
@@ -1053,7 +1082,6 @@ function ranger(veh) {
   scene.attach(heros.groupe);
   veh.art.roues?.forEach(r => { r.scale.setScalar(1); });
   if (veh.art.porte) { veh.art.porte.position.z -= veh.art.porte.userData.ouv || 0; veh.art.porte.userData.ouv = 0; }
-  suivi = null;
 }
 
 // ------------------------------------------------------------------ démarrage
@@ -1081,6 +1109,8 @@ async function demarrer() {
   document.getElementById('demarrer').remove();
   debloquer();
   jouerMusique('vehicules');
+  ['panorama', 'route-feu', ...Object.keys(LIEUX).map(l => 'lieu-' + l), ...['bus', 'charger', 'construire', 'creuser', 'ecole', 'essence', 'foin', 'legumes', 'roue'].map(a => 'action-' + a),
+    ...['circuit', 'depart', 'piste', 'stand', 'arrivee'].map(f => 'f1-' + f)].forEach(n => prete(`fonds/vehicules/${n}.jpg`));
   await allerPlan(VUE_VILLE, 1800);
   for (;;) {
     const veh = await choisir();

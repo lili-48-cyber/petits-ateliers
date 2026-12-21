@@ -2,9 +2,9 @@
 import { jouerMusique } from '../sons.js';
 
 const MONDES = [
-  { id: 'atelier', a: 'hammer', b: 'screwdriver', cx: 680, cy: 540, phrase: 'accueil_atelier', mot: "L'atelier", page: 'atelier.html' },
-  { id: 'chamboule', a: 'canned_food', b: 'baseball', cx: 880, cy: 240, phrase: 'accueil_chamboule', mot: 'Chamboule-tout', page: 'chamboule.html' },
-  { id: 'vehicules', a: 'bus', b: 'automobile', cx: 1080, cy: 540, phrase: 'accueil_vehicules', mot: 'Les véhicules', page: 'vehicules.html' },
+  { id: 'atelier', a: 'hammer', b: 'screwdriver', cx: 270, cy: 470, phrase: 'accueil_atelier', mot: "L'atelier", page: 'atelier.html' },
+  { id: 'chamboule', a: 'canned_food', b: 'baseball', cx: 809, cy: 485, phrase: 'accueil_chamboule', mot: 'Chamboule-tout', page: 'chamboule.html' },
+  { id: 'vehicules', a: 'bus', b: 'automobile', cx: 1340, cy: 470, phrase: 'accueil_vehicules', mot: 'Les véhicules', page: 'vehicules.html' },
 ];
 
 export default {
@@ -20,7 +20,7 @@ export default {
     for (const m of MONDES) {
       const rond = document.createElement('div');
       rond.className = 'monde ' + m.id;
-      Object.assign(rond.style, { left: (m.cx - 115) + 'px', top: m.cy + 'px' });   // en triangle, sous l'arche de la cabane
+      Object.assign(rond.style, { left: (m.cx - 115) + 'px', top: m.cy + 'px' });   // à gauche, dans la porte de la petite maison, à droite
       rond.innerHTML = `<img class="a" src="img/${m.a}.png" alt=""><img class="b" src="img/${m.b}.png" alt=""><div class="mot">${m.mot}</div>`;
       ctx.zone.appendChild(rond);
 

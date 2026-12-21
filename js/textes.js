@@ -181,5 +181,7 @@ export const TEXTES = {
   m3_f1_stand_touche: "Touche le stand !",
   m3_f1_pneus: "Touche les quatre pneus pour les changer !",
   m3_f1_sortie: "Les pneus sont neufs ! Touche le feu vert pour repartir !",
+  m3_f1_doubler: "Une voiture devant ! Touche la flèche pour la doubler !",
+  m3_f1_double_ok: "Doublée ! Bravo !",
   m3_f1_fin: "Tu as gagné la course ! Bravo {prenom} !",
 };
